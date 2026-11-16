@@ -120,7 +120,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
             }
           : undefined,
       },
-      include: { rooms: true },
+      include: {
+        rooms: { orderBy: { pricePerNight: "asc" } },
+        pricePeriods: { orderBy: { validFrom: "asc" } },
+      },
     });
 
     return NextResponse.json({ success: true, hotel: updated });

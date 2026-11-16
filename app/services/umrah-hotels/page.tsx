@@ -1,24 +1,29 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { formatHotelPriceValidity, isHotelPriceAvailable } from "@/lib/hotelPricing";
+import {
+  formatHotelPriceValidity,
+  formatHotelDate,
+  calculateNights,
+  isValidHotelDate,
+} from "@/lib/hotelPricing";
 import {
   FaMapMarkerAlt,
   FaStar,
   FaWifi,
   FaUtensils,
-  FaClock,
   FaConciergeBell,
-  FaParking,
   FaBusAlt,
   FaArrowRight,
   FaWhatsapp,
   FaRedoAlt,
   FaSpinner,
+  FaCalendarAlt,
+  FaClock,
 } from "react-icons/fa";
 
 interface HotelRoom {
@@ -26,6 +31,7 @@ interface HotelRoom {
   roomType: string;
   capacity: number;
   pricePerNight: number;
+  totalPrice?: number;
   hasKaabaView: boolean;
 }
 
@@ -48,13 +54,31 @@ interface HotelItem {
   amenities: string[];
   featured: boolean;
   rooms: HotelRoom[];
+  appliedPricePeriod?: {
+    validFrom: string;
+    validUntil: string;
+    pricePerNight?: number;
+    label?: string;
+  } | null;
+  pricingDetails?: {
+    hasPrice: boolean;
+    isDateFiltered: boolean;
+    isValidForDates: boolean;
+    rateSource: string;
+    rateDescription: string;
+    nights: number;
+    totalPrice: number;
+    checkIn?: string;
+    checkOut?: string;
+  };
 }
 
 function getHotelType(hotel: HotelItem): "Economy" | "Standard" | "Deluxe" | "Luxury" {
   if (hotel.hotelType && ["Economy", "Standard", "Deluxe", "Luxury"].includes(hotel.hotelType)) {
     return hotel.hotelType as "Economy" | "Standard" | "Deluxe" | "Luxury";
   }
-  if (!isHotelPriceAvailable(hotel)) return "Economy";
+  const hasPrice = hotel.pricingDetails ? hotel.pricingDetails.hasPrice : !hotel.isContactPricing;
+  if (!hasPrice) return "Economy";
   if (hotel.stars >= 5 || hotel.startingPrice >= 500) return "Luxury";
   if (hotel.stars === 4 || hotel.startingPrice >= 250) return "Deluxe";
   if (hotel.startingPrice >= 120) return "Standard";
@@ -79,40 +103,65 @@ export default function UmrahHotelsPage() {
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
 
-  // Fetch hotels from backend
+  // Initialize searchParams on mount
   useEffect(() => {
-    async function fetchHotels() {
-      try {
-        setLoading(true);
-        const starParam = new URL(window.location.href).searchParams.get("stars");
-        if (starParam) {
-          const initialStars = starParam
-            .split(",")
-            .map((value) => value.trim())
-            .filter((value) => ["Economy", "Executive Economy", "2", "3", "5"].includes(value));
-          setSelectedStars((current) =>
-            current.length > 0 ? current : initialStars
-          );
-        }
-        setStarFilterReady(true);
-        const params = new URLSearchParams();
-        if (checkIn) params.set("checkIn", checkIn);
-        const res = await fetch(`/api/services/hotels${params.size ? `?${params.toString()}` : ""}`);
-        const data = await res.json();
-        if (data.success) {
-          setAllHotels(data.hotels);
-        } else {
-          setError("Failed to load hotels");
-        }
-      } catch (err) {
-        setError("Failed to load hotels");
-      } finally {
-        setLoading(false);
-      }
+    if (typeof window === "undefined") return;
+    const sp = new URL(window.location.href).searchParams;
+    const starParam = sp.get("stars");
+    if (starParam) {
+      const initialStars = starParam
+        .split(",")
+        .map((v) => v.trim())
+        .filter((v) => ["Economy", "Executive Economy", "2", "3", "5"].includes(v));
+      if (initialStars.length > 0) setSelectedStars(initialStars);
     }
-    fetchHotels();
-  }, [checkIn]);
+    const cIn = sp.get("checkIn");
+    const cOut = sp.get("checkOut");
+    if (cIn && isValidHotelDate(cIn)) setCheckIn(cIn);
+    if (cOut && isValidHotelDate(cOut)) setCheckOut(cOut);
+    setStarFilterReady(true);
+  }, []);
 
+  // Fetch hotels from backend
+  const fetchHotels = useCallback(async (inDate: string, outDate: string) => {
+    try {
+      setLoading(true);
+      setError("");
+      const params = new URLSearchParams();
+      if (inDate) params.set("checkIn", inDate);
+      if (outDate) params.set("checkOut", outDate);
+
+      const res = await fetch(`/api/services/hotels${params.size ? `?${params.toString()}` : ""}`);
+      const data = await res.json();
+      if (data.success) {
+        setAllHotels(data.hotels);
+      } else {
+        setError("Failed to load hotels");
+      }
+    } catch {
+      setError("Failed to load hotels");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Fetch when checkIn or checkOut changes
+  useEffect(() => {
+    if (!starFilterReady) return;
+    fetchHotels(checkIn, checkOut);
+
+    // Sync to URL
+    const url = new URL(window.location.href);
+    if (checkIn) url.searchParams.set("checkIn", checkIn);
+    else url.searchParams.delete("checkIn");
+
+    if (checkOut) url.searchParams.set("checkOut", checkOut);
+    else url.searchParams.delete("checkOut");
+
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  }, [checkIn, checkOut, starFilterReady, fetchHotels]);
+
+  // Sync star rating to URL
   useEffect(() => {
     if (!starFilterReady) return;
     const url = new URL(window.location.href);
@@ -121,11 +170,7 @@ export default function UmrahHotelsPage() {
     } else {
       url.searchParams.delete("stars");
     }
-    window.history.replaceState(
-      {},
-      "",
-      `${url.pathname}${url.search}${url.hash}`
-    );
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
   }, [selectedStars, starFilterReady]);
 
   // Toggle Handlers
@@ -142,11 +187,9 @@ export default function UmrahHotelsPage() {
   };
 
   const toggleStar = (star: string) => {
-    setSelectedStars((prev) => {
-      return prev.includes(star)
-        ? prev.filter((item) => item !== star)
-        : [...prev, star];
-    });
+    setSelectedStars((prev) =>
+      prev.includes(star) ? prev.filter((item) => item !== star) : [...prev, star]
+    );
   };
 
   const toggleType = (type: string) => {
@@ -165,8 +208,13 @@ export default function UmrahHotelsPage() {
     setCheckOut("");
     const url = new URL(window.location.href);
     url.searchParams.delete("stars");
+    url.searchParams.delete("checkIn");
+    url.searchParams.delete("checkOut");
     window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
   };
+
+  const nights = calculateNights(checkIn, checkOut);
+  const isDateFiltered = Boolean(checkIn);
 
   // Base Counts Calculation
   const counts = useMemo(() => {
@@ -187,10 +235,8 @@ export default function UmrahHotelsPage() {
 
     allHotels.forEach((h) => {
       const s = h.stars || 0;
-      if (s > 0) {
-        if ([2, 3, 5].includes(s)) {
-          starCounts[s] = (starCounts[s] || 0) + 1;
-        }
+      if (s > 0 && [2, 3, 5].includes(s)) {
+        starCounts[s] = (starCounts[s] || 0) + 1;
       }
       const hotelType = getHotelType(h);
       if (typeCounts[hotelType] !== undefined) typeCounts[hotelType]++;
@@ -200,16 +246,14 @@ export default function UmrahHotelsPage() {
       if (locCounts[cityKey] !== undefined) locCounts[cityKey]++;
 
       // Price
-      if (!isHotelPriceAvailable(h)) {
-        return;
-      }
+      const hasPrice = h.pricingDetails ? h.pricingDetails.hasPrice : !h.isContactPricing && h.startingPrice > 0;
+      if (!hasPrice) return;
 
       const price = h.startingPrice;
       if (price < 100) priceCounts["under-100"]++;
       else if (price <= 250) priceCounts["100-250"]++;
       else if (price <= 500) priceCounts["250-500"]++;
       else priceCounts["above-500"]++;
-
     });
 
     return { locCounts, priceCounts, starCounts, typeCounts };
@@ -230,7 +274,8 @@ export default function UmrahHotelsPage() {
     // Filter by Price Range
     if (selectedPriceRanges.length > 0) {
       list = list.filter((h) => {
-        if (!isHotelPriceAvailable(h)) return false;
+        const hasPrice = h.pricingDetails ? h.pricingDetails.hasPrice : !h.isContactPricing && h.startingPrice > 0;
+        if (!hasPrice) return false;
         const price = h.startingPrice;
         return selectedPriceRanges.some((range) => {
           if (range === "under-100") return price < 100;
@@ -261,15 +306,15 @@ export default function UmrahHotelsPage() {
     // Sorting
     if (sortBy === "price-asc") {
       list.sort((a, b) => {
-        const aHasPrice = isHotelPriceAvailable(a);
-        const bHasPrice = isHotelPriceAvailable(b);
+        const aHasPrice = a.pricingDetails ? a.pricingDetails.hasPrice : !a.isContactPricing;
+        const bHasPrice = b.pricingDetails ? b.pricingDetails.hasPrice : !b.isContactPricing;
         if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1;
         return a.startingPrice - b.startingPrice;
       });
     } else if (sortBy === "price-desc") {
       list.sort((a, b) => {
-        const aHasPrice = isHotelPriceAvailable(a);
-        const bHasPrice = isHotelPriceAvailable(b);
+        const aHasPrice = a.pricingDetails ? a.pricingDetails.hasPrice : !a.isContactPricing;
+        const bHasPrice = b.pricingDetails ? b.pricingDetails.hasPrice : !b.isContactPricing;
         if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1;
         return b.startingPrice - a.startingPrice;
       });
@@ -290,7 +335,7 @@ export default function UmrahHotelsPage() {
     <div className="min-h-screen bg-[#fcfdfd] text-zinc-900 flex flex-col font-sans">
       <Header />
 
-      {/* 1. Official Hero Banner */}
+      {/* Official Hero Banner */}
       <section className="relative w-full bg-zinc-950 py-16 sm:py-20 border-b border-zinc-800">
         <div className="absolute inset-0 overflow-hidden opacity-30">
           <Image
@@ -310,77 +355,131 @@ export default function UmrahHotelsPage() {
             Makkah &amp; Madinah Hotel Rates
           </h1>
           <p className="text-zinc-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            Your Trusted Partner for a Blessed Umrah Journey. Verified fixed rates with walking and shuttle options.
+            Your Trusted Partner for a Blessed Umrah Journey. Enter your travel dates below to view live calculated rates and seasonal pricing.
           </p>
         </div>
       </section>
 
-      {/* Loading / Error States */}
-      {loading ? (
-        <div className="flex-1 flex items-center justify-center py-20">
-          <div className="text-center">
-            <FaSpinner className="animate-spin text-[#c5a059] text-3xl mx-auto mb-4" />
-            <p className="text-zinc-500 text-sm uppercase tracking-widest">Loading Hotels...</p>
-          </div>
-        </div>
-      ) : error ? (
-        <div className="flex-1 flex items-center justify-center py-20">
-          <div className="text-center">
-            <p className="text-red-500 text-sm mb-4">{error}</p>
-            <button onClick={() => window.location.reload()} className="px-6 py-2.5 bg-[#c5a059] text-white text-xs font-bold uppercase tracking-widest cursor-pointer">
-              Retry
-            </button>
-          </div>
-        </div>
-      ) : (
-        /* 2. Main Content: Sticky Filter Sidebar on Left + Hotel Cards on Right */
-        <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-1">
-          <div className="mb-6 bg-white border border-gray-200 rounded-lg p-4 flex flex-col sm:flex-row items-end gap-3">
-            <div className="flex-1 w-full">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">
-                Check-in Date
+      {/* Main Content Area */}
+      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-1">
+        
+        {/* CHECK-IN & CHECK-OUT DATE FILTER BAR */}
+        <div className="mb-6 bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-2xs space-y-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3.5">
+            {/* Check-in */}
+            <div className="flex-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <FaCalendarAlt className="text-[#b58e45] text-xs" />
+                <span>Check-in Date</span>
               </label>
               <input
                 type="date"
                 value={checkIn}
                 max={checkOut || undefined}
                 onChange={(e) => setCheckIn(e.target.value)}
-                className="w-full border border-gray-200 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-[#b58e45]"
+                className="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-[#b58e45] transition-colors bg-white"
               />
             </div>
-            <div className="flex-1 w-full">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">
-                Check-out Date
+
+            {/* Check-out */}
+            <div className="flex-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <FaCalendarAlt className="text-[#b58e45] text-xs" />
+                <span>Check-out Date</span>
               </label>
               <input
                 type="date"
                 value={checkOut}
                 min={checkIn || undefined}
                 onChange={(e) => setCheckOut(e.target.value)}
-                className="w-full border border-gray-200 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-[#b58e45]"
+                className="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-[#b58e45] transition-colors bg-white"
               />
             </div>
+
+            {/* Actions */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => fetchHotels(checkIn, checkOut)}
+                className="flex-1 sm:flex-initial px-6 py-2.5 bg-zinc-900 hover:bg-[#c5a059] text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer shadow-2xs"
+              >
+                Apply Dates
+              </button>
+              {(checkIn || checkOut) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCheckIn("");
+                    setCheckOut("");
+                  }}
+                  className="px-3.5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  title="Clear dates"
+                >
+                  <FaRedoAlt className="text-xs" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Active Date Banner */}
+          {isDateFiltered && (
+            <div className="bg-[#faf6ed] border border-[#e8dcbf] text-[#866526] rounded-lg px-3.5 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <FaClock className="text-[#c5a059] shrink-0" />
+                <span>
+                  Showing active hotel rates for <strong>{formatHotelDate(checkIn)}</strong>
+                  {checkOut && (
+                    <>
+                      {" "}to <strong>{formatHotelDate(checkOut)}</strong>
+                    </>
+                  )}{" "}
+                  (<strong>{nights} {nights === 1 ? "Night" : "Nights"} Stay</strong>). Special date-based periods configured in admin are automatically applied.
+                </span>
+              </div>
+              <span className="font-bold text-[11px] bg-white/70 px-2 py-0.5 rounded border border-[#e8dcbf]">
+                {nights} {nights === 1 ? "Night" : "Nights"}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Loading / Error States */}
+        {loading ? (
+          <div className="py-24 text-center">
+            <FaSpinner className="animate-spin text-[#c5a059] text-3xl mx-auto mb-3" />
+            <p className="text-zinc-500 text-xs uppercase tracking-widest font-semibold">
+              Loading Hotels &amp; Calculating Rates...
+            </p>
+          </div>
+        ) : error ? (
+          <div className="py-20 text-center">
+            <p className="text-red-500 text-sm mb-4">{error}</p>
             <button
-              type="button"
-              onClick={() => {
-                if (checkOut && checkIn && checkOut <= checkIn) return;
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="w-full sm:w-auto px-5 py-2.5 bg-zinc-900 text-white text-xs font-bold uppercase tracking-wider rounded-md hover:bg-[#c5a059]"
+              onClick={() => fetchHotels(checkIn, checkOut)}
+              className="px-6 py-2.5 bg-[#c5a059] text-white text-xs font-bold uppercase tracking-widest rounded-lg cursor-pointer"
             >
-              Check Rates
+              Retry
             </button>
           </div>
+        ) : (
           <div className="flex flex-col lg:flex-row gap-8 items-start relative">
             
-            {/* LEFT SIDEBAR: Sticky Filter Box */}
-            <aside className="w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-24 self-start bg-white border border-gray-200/90 rounded-lg p-5 shadow-xs">
-              <h2 className="text-base font-bold text-gray-900 mb-4 pb-1">
-                Filter Hotels
-              </h2>
+            {/* LEFT SIDEBAR: Sticky Filters */}
+            <aside className="w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-24 self-start bg-white border border-gray-200/90 rounded-xl p-5 shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider">
+                  Filter Hotels
+                </h2>
+                <button
+                  onClick={clearFilters}
+                  className="text-xs text-[#b58e45] hover:underline font-semibold cursor-pointer"
+                >
+                  Reset All
+                </button>
+              </div>
 
-              {/* Filter Section: Location */}
-              <div className="py-3 border-t border-gray-100">
+              {/* Location Filter */}
+              <div>
                 <span className="text-xs font-bold text-gray-800 uppercase tracking-wider block mb-2.5">
                   Location
                 </span>
@@ -391,7 +490,7 @@ export default function UmrahHotelsPage() {
                         type="checkbox"
                         checked={selectedLocations.includes(loc)}
                         onChange={() => toggleLocation(loc)}
-                        className="w-4 h-4 rounded border-gray-300 text-[#b58e45] focus:ring-[#b58e45] accent-[#b58e45] cursor-pointer"
+                        className="w-4 h-4 rounded border-gray-300 text-[#b58e45] accent-[#b58e45] cursor-pointer"
                       />
                       <span>{loc} ({count})</span>
                     </label>
@@ -399,10 +498,10 @@ export default function UmrahHotelsPage() {
                 </div>
               </div>
 
-              {/* Filter Section: Price Range */}
-              <div className="py-3 border-t border-gray-100">
+              {/* Price Range Filter */}
+              <div className="pt-3 border-t border-gray-100">
                 <span className="text-xs font-bold text-gray-800 uppercase tracking-wider block mb-2.5">
-                  Price Range
+                  Price / Night
                 </span>
                 <div className="space-y-2">
                   {[
@@ -416,7 +515,7 @@ export default function UmrahHotelsPage() {
                         type="checkbox"
                         checked={selectedPriceRanges.includes(r.key)}
                         onChange={() => togglePriceRange(r.key)}
-                        className="w-4 h-4 rounded border-gray-300 text-[#b58e45] focus:ring-[#b58e45] accent-[#b58e45] cursor-pointer"
+                        className="w-4 h-4 rounded border-gray-300 text-[#b58e45] accent-[#b58e45] cursor-pointer"
                       />
                       <span>{r.label} ({counts.priceCounts[r.key]})</span>
                     </label>
@@ -424,8 +523,8 @@ export default function UmrahHotelsPage() {
                 </div>
               </div>
 
-              {/* Filter Section: Star Rating */}
-              <div className="py-3 border-t border-gray-100">
+              {/* Star Rating */}
+              <div className="pt-3 border-t border-gray-100">
                 <span className="text-xs font-bold text-gray-800 uppercase tracking-wider block mb-2.5">
                   Star Rating
                 </span>
@@ -442,9 +541,9 @@ export default function UmrahHotelsPage() {
                         type="checkbox"
                         checked={selectedStars.includes(option.value)}
                         onChange={() => toggleStar(option.value)}
-                        className="w-4 h-4 rounded border-gray-300 text-[#b58e45] focus:ring-[#b58e45] accent-[#b58e45] cursor-pointer"
+                        className="w-4 h-4 rounded border-gray-300 text-[#b58e45] accent-[#b58e45] cursor-pointer"
                       />
-                      {option.value === "2" || option.value === "3" || option.value === "5" ? (
+                      {["2", "3", "5"].includes(option.value) ? (
                         <span>{option.label} ({counts.starCounts[Number(option.value)] || 0})</span>
                       ) : (
                         <span>{option.label}</span>
@@ -454,10 +553,10 @@ export default function UmrahHotelsPage() {
                 </div>
               </div>
 
-              {/* Filter Section: Hotel Type */}
-              <div className="py-3 border-t border-gray-100">
+              {/* Hotel Type */}
+              <div className="pt-3 border-t border-gray-100">
                 <span className="text-xs font-bold text-gray-800 uppercase tracking-wider block mb-2.5">
-                  Type
+                  Category
                 </span>
                 <div className="space-y-2">
                   {["Economy", "Standard", "Deluxe", "Luxury"].map((type) => (
@@ -466,7 +565,7 @@ export default function UmrahHotelsPage() {
                         type="checkbox"
                         checked={selectedTypes.includes(type)}
                         onChange={() => toggleType(type)}
-                        className="w-4 h-4 rounded border-gray-300 text-[#b58e45] focus:ring-[#b58e45] accent-[#b58e45] cursor-pointer"
+                        className="w-4 h-4 rounded border-gray-300 text-[#b58e45] accent-[#b58e45] cursor-pointer"
                       />
                       <span>{type} ({counts.typeCounts[type] || 0})</span>
                     </label>
@@ -474,23 +573,22 @@ export default function UmrahHotelsPage() {
                 </div>
               </div>
 
-              {/* Clear Filters Button */}
+              {/* Reset button */}
               <div className="pt-3 border-t border-gray-100">
                 <button
                   onClick={clearFilters}
-                  className="w-full py-2 px-3 border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-medium rounded-md flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="w-full py-2 px-3 border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <FaRedoAlt className="text-xs text-gray-400" /> Clear Filters
                 </button>
               </div>
             </aside>
 
-            {/* RIGHT COLUMN: Results Header + Hotel Cards List */}
+            {/* RIGHT COLUMN: Hotel Cards */}
             <section className="flex-1 w-full min-w-0">
-              {/* Results Counter & Sort Dropdown */}
               <div className="flex items-center justify-between pb-4 mb-4 border-b border-gray-100 gap-4">
                 <h2 className="text-base sm:text-lg font-bold text-gray-900">
-                  {filteredHotels.length} Hotels Found
+                  {filteredHotels.length} {filteredHotels.length === 1 ? "Hotel" : "Hotels"} Found
                 </h2>
 
                 <div className="flex items-center gap-2">
@@ -500,7 +598,7 @@ export default function UmrahHotelsPage() {
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
-                    className="bg-white border border-gray-200 text-gray-700 text-xs sm:text-sm rounded-md px-3 py-1.5 focus:outline-none focus:border-[#b58e45] cursor-pointer shadow-2xs"
+                    className="bg-white border border-gray-200 text-gray-700 text-xs sm:text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-[#b58e45] cursor-pointer shadow-2xs"
                   >
                     <option value="recommended">Recommended</option>
                     <option value="price-asc">Price: Low to High</option>
@@ -513,11 +611,11 @@ export default function UmrahHotelsPage() {
 
               {/* Hotel Cards List */}
               {filteredHotels.length === 0 ? (
-                <div className="bg-white border border-gray-200 rounded-lg p-10 text-center">
+                <div className="bg-white border border-gray-200 rounded-xl p-10 text-center">
                   <p className="text-gray-500 text-sm">No hotels match your selected filters.</p>
                   <button
                     onClick={clearFilters}
-                    className="mt-4 px-4 py-2 bg-[#b58e45] text-white text-xs font-semibold rounded-md hover:bg-[#9f7932] transition"
+                    className="mt-4 px-4 py-2 bg-[#b58e45] text-white text-xs font-semibold rounded-lg hover:bg-[#9f7932] transition cursor-pointer"
                   >
                     Reset All Filters
                   </button>
@@ -525,25 +623,39 @@ export default function UmrahHotelsPage() {
               ) : (
                 <div className="space-y-4">
                   {filteredHotels.map((hotel) => {
-                    const hasPrice = isHotelPriceAvailable(hotel);
+                    const pricing = hotel.pricingDetails;
+                    const hasPrice = pricing ? pricing.hasPrice : !hotel.isContactPricing && hotel.startingPrice > 0;
                     const price = hotel.startingPrice;
-                    const unit = hotel.rooms.length > 0 ? "Per Room / Night" : "Per Night";
+                    const unit = hotel.rooms && hotel.rooms.length > 0 ? "Per Room / Night" : "Per Night";
                     const priceValidity = formatHotelPriceValidity(hotel.priceValidFrom, hotel.priceValidUntil);
-                    const detailUrl = `/hotels/${hotel.slug}`;
+                    
+                    const queryParams = new URLSearchParams();
+                    if (checkIn) queryParams.set("checkIn", checkIn);
+                    if (checkOut) queryParams.set("checkOut", checkOut);
+                    const detailUrl = `/hotels/${hotel.slug}${queryParams.size ? `?${queryParams.toString()}` : ""}`;
+
                     const cityDisplay = hotel.city.charAt(0).toUpperCase() + hotel.city.slice(1);
                     const mapQuery = [hotel.name, hotel.address, cityDisplay].filter(Boolean).join(", ");
                     const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`;
+
+                    // WhatsApp link with exact dates and calculated total price
+                    const dateInfoText = isDateFiltered
+                      ? ` for ${nights} nights (Check-in: ${formatHotelDate(checkIn)}${checkOut ? `, Check-out: ${formatHotelDate(checkOut)}` : ""})`
+                      : "";
+                    const priceInfoText = hasPrice
+                      ? `. Calculated Rate: SAR ${price} / night${isDateFiltered ? ` (Total: SAR ${price * nights})` : ""}`
+                      : "";
                     const hotelWaText = encodeURIComponent(
-                      `Salam Nexora Umrah Services, I would like to ${hasPrice ? "book" : "get a price quote for"} "${hotel.name}" in ${cityDisplay} (${hotel.distance})${hasPrice ? `. Starting from SAR ${price} (${unit})` : ""}. Please confirm room availability.`
+                      `Salam Nexora Umrah Services, I would like to ${hasPrice ? "book" : "get a price quote for"} "${hotel.name}" in ${cityDisplay} (${hotel.distance})${dateInfoText}${priceInfoText}. Please confirm room availability.`
                     );
                     const hotelWaLink = `https://wa.me/${targetPhone}?text=${hotelWaText}`;
 
                     return (
                       <article
                         key={hotel.id}
-                        className="bg-white border border-gray-200/80 hover:border-gray-300 rounded-lg p-4 sm:p-5 flex flex-col md:flex-row gap-5 items-stretch shadow-2xs hover:shadow-md transition-shadow duration-200"
+                        className="bg-white border border-gray-200/80 hover:border-gray-300 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row gap-5 items-stretch shadow-2xs hover:shadow-md transition-shadow duration-200"
                       >
-                        {/* Left: Hotel Image with Location Badge */}
+                        {/* Image */}
                         <div className="relative w-full md:w-64 lg:w-72 h-48 md:h-auto rounded-lg overflow-hidden shrink-0 bg-gray-100">
                           <Image
                             src={hotel.image}
@@ -558,7 +670,7 @@ export default function UmrahHotelsPage() {
                           </span>
                         </div>
 
-                        {/* Middle: Details (Name, Stars, Description, Amenities) */}
+                        {/* Details */}
                         <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">
                           <div>
                             <Link href={detailUrl} className="group">
@@ -567,7 +679,6 @@ export default function UmrahHotelsPage() {
                               </h3>
                             </Link>
 
-                            {/* Stars & Location Line */}
                             <div className="flex items-center gap-2 mt-1.5 text-xs text-gray-500 font-medium">
                               <div className="flex items-center text-amber-400 text-xs sm:text-sm gap-0.5">
                                 {[...Array(hotel.stars || 4)].map((_, i) => (
@@ -580,9 +691,7 @@ export default function UmrahHotelsPage() {
                               {hotel.distance && (
                                 <>
                                   <span>•</span>
-                                  <span className="text-gray-600">
-                                    {hotel.distance} from Haram
-                                  </span>
+                                  <span className="text-gray-600">{hotel.distance} from Haram</span>
                                 </>
                               )}
                             </div>
@@ -599,13 +708,12 @@ export default function UmrahHotelsPage() {
                               </a>
                             )}
 
-                            {/* Description */}
                             <p className="text-xs sm:text-sm text-gray-500 mt-2.5 line-clamp-2 leading-relaxed">
                               {hotel.description}
                             </p>
                           </div>
 
-                          {/* Amenities Row */}
+                          {/* Amenities */}
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4 pt-3 border-t border-gray-100 text-xs text-gray-600">
                             {hotel.amenities.slice(0, 4).map((amenity, i) => (
                               <div key={i} className="flex items-center gap-1.5">
@@ -624,33 +732,64 @@ export default function UmrahHotelsPage() {
                           </div>
                         </div>
 
-                        {/* Right: Pricing & CTA Buttons */}
-                        <div className="w-full md:w-48 lg:w-52 flex flex-col justify-between items-end border-t md:border-t-0 md:border-l border-gray-100 pt-3 md:pt-0 md:pl-5 shrink-0 text-right">
+                        {/* Pricing & CTA */}
+                        <div className="w-full md:w-52 lg:w-56 flex flex-col justify-between items-end border-t md:border-t-0 md:border-l border-gray-100 pt-3 md:pt-0 md:pl-5 shrink-0 text-right">
                           <div>
                             {hasPrice ? (
                               <>
-                                <span className="text-xs text-gray-400 font-medium block">Starting from</span>
+                                <span className="text-xs text-gray-400 font-medium block">
+                                  {isDateFiltered ? "Rate for your dates" : "Starting from"}
+                                </span>
                                 <div className="text-xl sm:text-2xl font-black text-gray-900 mt-0.5 tracking-tight">
                                   <span className="text-sm font-bold text-gray-600 mr-1">SAR</span>
                                   {price}
                                 </div>
-                                <span className="text-[11px] text-gray-400 font-medium block mt-0.5">{unit}</span>
-                                {priceValidity && (
+                                <span className="text-[11px] text-gray-400 font-medium block mt-0.5">
+                                  {unit}
+                                </span>
+
+                                {/* Total Price for N nights */}
+                                {isDateFiltered && (
+                                  <div className="mt-1.5 p-1.5 bg-[#faf6ed] rounded border border-[#e8dcbf] text-right">
+                                    <span className="block text-[10px] text-[#866526] font-bold uppercase tracking-wider">
+                                      Total for {nights} {nights === 1 ? "Night" : "Nights"}
+                                    </span>
+                                    <span className="text-sm font-extrabold text-zinc-900">
+                                      SAR {price * nights}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {/* Period or Validity Badge */}
+                                {pricing?.rateSource === "SPECIAL_PERIOD" ? (
+                                  <span className="inline-block mt-1 px-2 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded text-[10px] font-bold">
+                                    ⚡ Special Date Rate Applied
+                                  </span>
+                                ) : priceValidity ? (
                                   <span className="text-[10px] text-gray-400 font-medium block mt-1">
                                     Valid {priceValidity}
                                   </span>
-                                )}
+                                ) : null}
                               </>
                             ) : (
-                              <span className="text-sm font-bold text-[#9b762c] block">Contact for pricing</span>
+                              <div>
+                                <span className="text-sm font-bold text-[#9b762c] block">
+                                  {pricing?.rateDescription || "Contact for pricing"}
+                                </span>
+                                {isDateFiltered && !pricing?.isValidForDates && (
+                                  <span className="text-[10px] text-red-500 font-medium block mt-1">
+                                    No published rate for chosen dates
+                                  </span>
+                                )}
+                              </div>
                             )}
                           </div>
 
-                          {/* CTA Actions */}
+                          {/* Action Buttons */}
                           <div className="w-full space-y-2 mt-4 md:mt-0">
                             <Link
                               href={detailUrl}
-                              className="w-full py-2 px-3 bg-[#b58e45] hover:bg-[#9f7932] text-white text-xs sm:text-sm font-semibold rounded-md shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="w-full py-2 px-3 bg-[#b58e45] hover:bg-[#9f7932] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                               <span>View Details</span>
                               <FaArrowRight className="text-xs" />
@@ -659,7 +798,7 @@ export default function UmrahHotelsPage() {
                               href={hotelWaLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="w-full py-2 px-3 bg-white border border-gray-200 hover:bg-gray-50 hover:border-gray-300 text-gray-700 text-xs sm:text-sm font-semibold rounded-md shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                              className="w-full py-2 px-3 bg-white border border-gray-200 hover:bg-gray-50 hover:border-gray-300 text-gray-700 text-xs sm:text-sm font-semibold rounded-lg shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                             >
                               <FaWhatsapp className="text-[#25D366] text-base" />
                               <span>Book on WhatsApp</span>
@@ -673,8 +812,8 @@ export default function UmrahHotelsPage() {
               )}
             </section>
           </div>
-        </main>
-      )}
+        )}
+      </main>
 
       <Footer />
     </div>

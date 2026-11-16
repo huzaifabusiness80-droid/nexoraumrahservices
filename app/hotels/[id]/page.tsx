@@ -8,7 +8,12 @@ import ServiceImageGallery from "@/components/ServiceImageGallery";
 import BookServiceModal from "@/components/BookServiceModal";
 import prisma from "@/lib/prisma";
 import { allHotels } from "@/lib/data/hotelData";
-import { formatHotelPriceValidity, isHotelPriceAvailable } from "@/lib/hotelPricing";
+import {
+  formatHotelPriceValidity,
+  formatHotelDate,
+  resolveHotelPricingForDates,
+  isValidHotelDate,
+} from "@/lib/hotelPricing";
 import {
   FaWhatsapp,
   FaMapMarkerAlt,
@@ -18,12 +23,15 @@ import {
   FaShieldAlt,
   FaUserFriends,
   FaBed,
+  FaCalendarAlt,
+  FaClock,
 } from "react-icons/fa";
 
 export const instant = false;
 
 interface Props {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ checkIn?: string; checkOut?: string }>;
 }
 
 interface HotelRoomDetail {
@@ -31,6 +39,7 @@ interface HotelRoomDetail {
   roomType: string;
   capacity: number;
   pricePerNight: number;
+  totalPrice?: number;
   hasKaabaView: boolean;
 }
 
@@ -55,9 +64,28 @@ interface ProcessedHotel {
   description: string;
   amenities: string[];
   rooms: HotelRoomDetail[];
+  pricingDetails?: {
+    hasPrice: boolean;
+    isDateFiltered: boolean;
+    isValidForDates: boolean;
+    rateSource: string;
+    rateDescription: string;
+    nights: number;
+    totalPrice: number;
+    checkIn?: string;
+    checkOut?: string;
+    appliedPeriod?: any;
+  };
 }
 
-async function getHotelData(id: string): Promise<ProcessedHotel | null> {
+async function getHotelData(
+  id: string,
+  checkIn?: string,
+  checkOut?: string
+): Promise<ProcessedHotel | null> {
+  const validCheckIn = isValidHotelDate(checkIn) ? checkIn : undefined;
+  const validCheckOut = isValidHotelDate(checkOut) ? checkOut : undefined;
+
   try {
     const hotel = await prisma.hotel.findFirst({
       where: {
@@ -70,15 +98,24 @@ async function getHotelData(id: string): Promise<ProcessedHotel | null> {
       },
       include: {
         rooms: { orderBy: { pricePerNight: "asc" } },
+        pricePeriods: { orderBy: { validFrom: "asc" } },
       },
     });
 
     if (hotel) {
-      const dbRooms: HotelRoomDetail[] = hotel.rooms.map((r) => ({
+      const pricing = resolveHotelPricingForDates(
+        hotel,
+        validCheckIn || null,
+        validCheckOut || null
+      );
+
+      const rawRoomsList = pricing.effectiveRooms.length > 0 ? pricing.effectiveRooms : hotel.rooms;
+      const dbRooms: HotelRoomDetail[] = rawRoomsList.map((r: any) => ({
         id: r.id,
         roomType: r.roomType.trim(),
         capacity: r.capacity || 2,
         pricePerNight: Math.round(r.pricePerNight),
+        totalPrice: r.totalPrice ? Math.round(r.totalPrice) : Math.round(r.pricePerNight * pricing.nights),
         hasKaabaView: Boolean(r.hasKaabaView),
       }));
 
@@ -90,10 +127,9 @@ async function getHotelData(id: string): Promise<ProcessedHotel | null> {
       );
       const quintRoom = dbRooms.find((r) => r.roomType.toLowerCase().includes("quint"));
 
-      const minRoomPrice =
-        dbRooms.length > 0 && dbRooms.some((r) => r.pricePerNight > 0)
-          ? Math.min(...dbRooms.map((r) => r.pricePerNight).filter((p) => p > 0))
-          : hotel.startingPrice;
+      const finalStartingPrice = pricing.hasPrice
+        ? pricing.effectiveStartingPrice
+        : Math.round(hotel.startingPrice || 0);
 
       // Fallback default rooms if no room types configured in DB
       const finalRooms =
@@ -103,19 +139,22 @@ async function getHotelData(id: string): Promise<ProcessedHotel | null> {
               {
                 roomType: "Double Room (Standard)",
                 capacity: 2,
-                pricePerNight: Math.round(hotel.startingPrice || 350),
+                pricePerNight: Math.round(finalStartingPrice || 350),
+                totalPrice: Math.round((finalStartingPrice || 350) * pricing.nights),
                 hasKaabaView: false,
               },
               {
                 roomType: "Triple Room",
                 capacity: 3,
-                pricePerNight: Math.round((hotel.startingPrice || 350) * 1.15),
+                pricePerNight: Math.round((finalStartingPrice || 350) * 1.15),
+                totalPrice: Math.round((finalStartingPrice || 350) * 1.15 * pricing.nights),
                 hasKaabaView: false,
               },
               {
                 roomType: "Quad Room",
                 capacity: 4,
-                pricePerNight: Math.round((hotel.startingPrice || 350) * 1.3),
+                pricePerNight: Math.round((finalStartingPrice || 350) * 1.3),
+                totalPrice: Math.round((finalStartingPrice || 350) * 1.3 * pricing.nights),
                 hasKaabaView: false,
               },
             ];
@@ -130,14 +169,14 @@ async function getHotelData(id: string): Promise<ProcessedHotel | null> {
         distance: hotel.distance || "Walking Distance",
         image: hotel.image,
         gallery: hotel.gallery || [],
-        startingPrice: Math.round(hotel.startingPrice || (isFinite(minRoomPrice) ? minRoomPrice : 350)),
+        startingPrice: finalStartingPrice,
         sharingBed: sharingRoom ? sharingRoom.pricePerNight : undefined,
-        quadBed: standardRoom ? standardRoom.pricePerNight : Math.round(hotel.startingPrice || 350),
+        quadBed: standardRoom ? standardRoom.pricePerNight : finalStartingPrice,
         quintBed: quintRoom ? quintRoom.pricePerNight : undefined,
-        isContactPricing: Boolean(hotel.isContactPricing),
+        isContactPricing: pricing.isContactPricing || !pricing.hasPrice,
         priceValidFrom: hotel.priceValidFrom,
         priceValidUntil: hotel.priceValidUntil,
-        validity: formatHotelPriceValidity(hotel.priceValidFrom, hotel.priceValidUntil) || "Current Umrah Season",
+        validity: pricing.rateDescription || formatHotelPriceValidity(hotel.priceValidFrom, hotel.priceValidUntil) || "Current Umrah Season",
         description:
           hotel.description ||
           `Luxury pilgrimage lodging at ${hotel.name} located conveniently in ${hotel.city}. Complete with 24/7 reception, modern ensuite amenities, and verified booking confirmation.`,
@@ -152,6 +191,18 @@ async function getHotelData(id: string): Promise<ProcessedHotel | null> {
                 "Proximity to restaurants, grocery stores & pharmacies",
               ],
         rooms: finalRooms,
+        pricingDetails: {
+          hasPrice: pricing.hasPrice,
+          isDateFiltered: pricing.isDateFiltered,
+          isValidForDates: pricing.isValidForDates,
+          rateSource: pricing.rateSource,
+          rateDescription: pricing.rateDescription,
+          nights: pricing.nights,
+          totalPrice: pricing.totalPrice,
+          checkIn: validCheckIn,
+          checkOut: validCheckOut,
+          appliedPeriod: pricing.appliedPeriod,
+        },
       };
     }
   } catch (error) {
@@ -217,9 +268,10 @@ async function getHotelData(id: string): Promise<ProcessedHotel | null> {
   return null;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
-  const hotel = await getHotelData(id);
+  const sp = searchParams ? await searchParams : {};
+  const hotel = await getHotelData(id, sp.checkIn, sp.checkOut);
 
   if (!hotel) {
     return {
@@ -228,7 +280,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const cityName = hotel.city === "makkah" ? "Makkah Al-Mukarramah" : "Madinah Al-Munawwarah";
-  const hasPrice = isHotelPriceAvailable(hotel);
+  const hasPrice = !hotel.isContactPricing && hotel.startingPrice > 0;
 
   return {
     title: `${hotel.name} ${hasPrice ? "Rates & Booking" : "Price Quote"} | Hotels in ${cityName} | Nexora Journeys`,
@@ -245,19 +297,33 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function HotelDetailPage({ params }: Props) {
+export default async function HotelDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const hotel = await getHotelData(id);
+  const sp = searchParams ? await searchParams : {};
+  const checkIn = sp.checkIn || "";
+  const checkOut = sp.checkOut || "";
+  const hotel = await getHotelData(id, checkIn, checkOut);
 
   if (!hotel) {
     notFound();
   }
 
   const targetPhone = "447882749006";
-  const hasPrice = isHotelPriceAvailable(hotel);
+  const pricing = hotel.pricingDetails;
+  const hasPrice = pricing ? pricing.hasPrice : !hotel.isContactPricing && hotel.startingPrice > 0;
+  const isDateFiltered = Boolean(pricing?.isDateFiltered);
+  const nights = pricing?.nights || 1;
   const cityName = hotel.city === "makkah" ? "Makkah" : "Madinah";
+
+  const dateSnippet = isDateFiltered
+    ? ` for ${nights} nights (Check-in: ${formatHotelDate(checkIn)}${checkOut ? `, Check-out: ${formatHotelDate(checkOut)}` : ""})`
+    : "";
+  const priceSnippet = hasPrice
+    ? `. Rate: SAR ${hotel.startingPrice}/night${isDateFiltered ? ` (Total: SAR ${pricing?.totalPrice})` : ""}`
+    : "";
+
   const bookingText = encodeURIComponent(
-    `Salam Nexora Journeys, I would like to ${hasPrice ? "book" : "get a price quote for"} "${hotel.name}" in ${cityName} (${hotel.location}, ${hotel.distance}). Please confirm availability for my travel dates.`
+    `Salam Nexora Journeys, I would like to ${hasPrice ? "book" : "get a price quote for"} "${hotel.name}" in ${cityName} (${hotel.location}, ${hotel.distance})${dateSnippet}${priceSnippet}. Please confirm room availability.`
   );
   const waLink = `https://wa.me/${targetPhone}?text=${bookingText}`;
   const galleryImages = "gallery" in hotel && Array.isArray(hotel.gallery) ? hotel.gallery : [];
@@ -286,7 +352,7 @@ export default async function HotelDetailPage({ params }: Props) {
         {/* Top Header Card */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-12">
           {/* Left: Hotel Main Media & Quick Specs */}
-          <div className="lg:col-span-7 bg-white border border-zinc-200 shadow-sm overflow-hidden">
+          <div className="lg:col-span-7 bg-white border border-zinc-200 shadow-sm overflow-hidden rounded-xl">
             <div className="relative w-full h-80 sm:h-96 bg-zinc-900">
               <Image
                 src={hotel.image}
@@ -299,7 +365,7 @@ export default async function HotelDetailPage({ params }: Props) {
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
               <div className="absolute top-4 left-4">
                 <span
-                  className={`px-3 py-1 text-xs font-bold uppercase tracking-wider ${
+                  className={`px-3 py-1 text-xs font-bold uppercase tracking-wider rounded ${
                     hotel.city === "makkah" ? "bg-[#c5a059] text-black" : "bg-emerald-600 text-white"
                   }`}
                 >
@@ -320,7 +386,7 @@ export default async function HotelDetailPage({ params }: Props) {
             </div>
             <ServiceImageGallery images={galleryImages} alt={hotel.name} />
 
-            {/* Quick Specs Bar (matching Transport specs layout) */}
+            {/* Quick Specs Bar */}
             <div className="p-6 border-t border-zinc-200">
               <div className="grid grid-cols-3 gap-4 text-center divide-x divide-zinc-200">
                 <div className="px-2">
@@ -347,242 +413,200 @@ export default async function HotelDetailPage({ params }: Props) {
                 </div>
                 <div className="px-2">
                   <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
-                    {hasPrice ? "Starting From" : "Tariff Status"}
+                    {hasPrice ? (isDateFiltered ? "Rate for Dates" : "Starting From") : "Tariff Status"}
                   </span>
-                  {hasPrice ? (
-                    <p className="text-sm sm:text-base font-extrabold text-emerald-700 mt-1">
-                      {hotel.startingPrice} <span className="text-xs font-normal text-zinc-500">SAR</span>
-                    </p>
-                  ) : (
-                    <p className="text-xs sm:text-sm font-bold text-[#b58e45] mt-1">
-                      Contact for Quote
-                    </p>
-                  )}
+                  <p className="text-xs sm:text-sm font-extrabold text-zinc-900 flex items-center justify-center gap-1 mt-1">
+                    {hasPrice ? (
+                      <>
+                        <span className="text-sm font-black text-[#c5a059]">{hotel.startingPrice}</span>
+                        <span className="text-[10px] text-zinc-500 uppercase">SAR / Nt</span>
+                      </>
+                    ) : (
+                      <span className="text-amber-800 text-xs font-semibold">Contact for Quote</span>
+                    )}
+                  </p>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Right: Booking Summary & Amenities */}
-          <div className="lg:col-span-5 bg-white border border-zinc-200 p-6 sm:p-8 shadow-sm flex flex-col justify-between">
-            <div>
-              <span className="text-xs font-bold text-[#c5a059] uppercase tracking-widest">
-                Official Umrah Accommodation
+          {/* Right: Booking & Pricing Action Box */}
+          <div className="lg:col-span-5 bg-white border border-zinc-200 p-6 sm:p-7 shadow-sm space-y-6 rounded-xl">
+            <div className="border-b border-zinc-100 pb-4">
+              <span className="text-[11px] font-bold text-[#c5a059] uppercase tracking-widest block mb-1">
+                Verified Hotel Tariff
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 uppercase tracking-tight mt-1 mb-3">
-                {hotel.name}
+              <h2 className="text-xl font-extrabold text-zinc-900 uppercase">
+                Reserve {hotel.name}
               </h2>
-              <p className="text-zinc-600 text-sm leading-relaxed mb-6">
-                {hotel.description}
+              <p className="text-xs text-zinc-500 mt-1">
+                Official agency rates in Saudi Riyals (SAR). Complete hotel reservations with partner confirmation.
               </p>
-
-              <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-900 mb-3">
-                Included VIP Amenities:
-              </h3>
-              <ul className="space-y-2.5 mb-8">
-                {hotel.amenities.map((feat, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5 text-xs text-zinc-700">
-                    <FaCheck className="text-emerald-600 shrink-0 mt-0.5" />
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
             </div>
 
-            {/* Direct Booking Actions */}
-            <div className="space-y-3 pt-4 border-t border-zinc-200">
+            {/* Travel Dates Display / Selector */}
+            <div className="bg-[#faf6ed] border border-[#e8dcbf] rounded-lg p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-[#866526] uppercase">
+                <span className="flex items-center gap-1.5">
+                  <FaCalendarAlt className="text-[#c5a059]" />
+                  <span>Travel Dates</span>
+                </span>
+                {isDateFiltered && (
+                  <span className="bg-white/80 px-2 py-0.5 rounded text-[10px] border border-[#e8dcbf]">
+                    {nights} {nights === 1 ? "Night" : "Nights"} Stay
+                  </span>
+                )}
+              </div>
+              {isDateFiltered ? (
+                <div>
+                  <p className="text-xs text-zinc-800 font-medium">
+                    Check-in: <strong>{formatHotelDate(checkIn)}</strong>
+                    {checkOut && (
+                      <>
+                        {" "}• Check-out: <strong>{formatHotelDate(checkOut)}</strong>
+                      </>
+                    )}
+                  </p>
+                  {pricing?.rateSource === "SPECIAL_PERIOD" && (
+                    <span className="inline-block mt-1 px-2 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded text-[10px] font-bold">
+                      ⚡ Special Date Period Applied: {pricing.rateDescription}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-600">
+                  Select dates on the Umrah Hotels page to view date-specific pricing. Currently showing standard season tariff.
+                </p>
+              )}
+            </div>
+
+            {/* Price Showcase */}
+            <div className="bg-zinc-50 border border-zinc-200 p-4 rounded-lg">
+              {hasPrice ? (
+                <div>
+                  <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
+                    {isDateFiltered ? "Calculated Starting Rate" : "Standard Starting Rate"}
+                  </span>
+                  <div className="flex items-baseline gap-2 mt-1">
+                    <span className="text-3xl font-extrabold text-zinc-900 tracking-tight">
+                      SAR {hotel.startingPrice}
+                    </span>
+                    <span className="text-xs text-zinc-500 uppercase font-semibold">/ Night</span>
+                  </div>
+
+                  {isDateFiltered && (
+                    <div className="mt-2 pt-2 border-t border-zinc-200 flex items-center justify-between">
+                      <span className="text-xs text-zinc-600 font-semibold">
+                        Total for {nights} {nights === 1 ? "Night" : "Nights"}:
+                      </span>
+                      <span className="text-base font-black text-[#c5a059]">
+                        SAR {pricing?.totalPrice}
+                      </span>
+                    </div>
+                  )}
+
+                  <span className="block text-[11px] text-zinc-400 mt-2">
+                    {hotel.validity}
+                  </span>
+                </div>
+              ) : (
+                <div className="text-center py-2">
+                  <span className="text-sm font-bold text-amber-800 block">
+                    {pricing?.rateDescription || "Contact for pricing"}
+                  </span>
+                  <p className="text-xs text-zinc-500 mt-1">
+                    Our team will provide current room rates for your pilgrimage dates.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-2.5">
+              <a
+                href={waLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-3.5 bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs uppercase tracking-wider rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+              >
+                <FaWhatsapp className="text-lg" />
+                <span>Instant WhatsApp Booking</span>
+              </a>
+
               <BookServiceModal
                 serviceType="UMRAH_HOTEL"
                 itemName={hotel.name}
-                route={`${cityName} - ${hotel.location}`}
                 currency="SAR"
-                buttonLabel={hasPrice ? `Book ${hotel.name}` : "Request Hotel Booking"}
+                totalPrice={pricing?.totalPrice || hotel.startingPrice}
+                buttonLabel="Reserve Online Request"
+                className="w-full py-3 bg-zinc-900 hover:bg-[#c5a059] text-white font-bold text-xs uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
                 whatsappUrl={waLink}
-                className="w-full py-4 bg-[#25D366] hover:bg-[#20ba5a] text-white text-center font-bold tracking-wider uppercase text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 shadow-md"
               />
             </div>
           </div>
         </div>
 
-        {/* Detailed Room Tariffs & Nightly Rate List Table (matching Transport Route Rate List) */}
-        <div className="bg-white border border-zinc-200 p-6 sm:p-8 shadow-sm mb-12">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-zinc-200 gap-2">
+        {/* Room Tariffs Section */}
+        <section className="mb-14">
+          <div className="flex items-center justify-between pb-4 mb-6 border-b border-zinc-200">
             <div>
-              <h2 className="text-xl font-bold text-zinc-900 uppercase tracking-tight">
-                {hasPrice
-                  ? `Complete ${hotel.name} Room Tariffs & Nightly Rate List`
-                  : `${hotel.name} Room Rate & Booking Inquiry`}
-              </h2>
-              <p className="text-xs text-zinc-500 mt-0.5">
-                {hasPrice
-                  ? "All room rates are fixed per night in SAR (Saudi Riyal) for the entire room/bed, including taxes and hotel service charges."
-                  : "Official rates for this property are provided on request based on travel dates and room availability."}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-              {hasPrice && hotel.validity && (
-                <span className="px-3 py-1 bg-amber-50 text-amber-800 text-xs font-bold uppercase tracking-wider border border-amber-200">
-                  {hotel.validity}
-                </span>
-              )}
-              <span className="px-3 py-1 bg-zinc-100 text-zinc-700 text-xs font-bold uppercase tracking-wider border border-zinc-200">
-                Currency: SAR (Saudi Riyal)
+              <span className="text-[11px] font-bold text-[#c5a059] uppercase tracking-widest block">
+                Room Types &amp; Nightly Tariffs
               </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-zinc-900 uppercase tracking-tight">
+                Available Accommodation Tariffs
+              </h2>
             </div>
+            <span className="text-xs font-semibold text-zinc-500 bg-zinc-100 px-3 py-1 rounded">
+              {hotel.rooms.length} Room Types
+            </span>
           </div>
 
-          {hasPrice ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="bg-zinc-50 text-zinc-700 border-b border-zinc-200 text-xs uppercase tracking-wider">
-                    <th className="py-3 px-4 font-bold">Room Category / Type</th>
-                    <th className="py-3 px-4 font-bold text-center">Occupancy / Capacity</th>
-                    <th className="py-3 px-4 font-bold text-center">View &amp; Features</th>
-                    <th className="py-3 px-4 font-bold text-right">Fixed Rate / Night</th>
-                    <th className="py-3 px-4 font-bold text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100 text-xs sm:text-sm">
-                  {hotel.rooms.map((room, idx) => {
-                    const itemWaText = encodeURIComponent(
-                      `Salam Nexora Journeys, I would like to reserve "${hotel.name}" - ${room.roomType} (${room.pricePerNight} SAR / night, Capacity: ${room.capacity} Guests) in ${cityName}. Please confirm availability for my travel dates.`
-                    );
-                    const itemWaLink = `https://wa.me/${targetPhone}?text=${itemWaText}`;
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {hotel.rooms.map((room, idx) => (
+              <div
+                key={idx}
+                className="bg-white border border-zinc-200 rounded-xl p-5 flex flex-col justify-between space-y-4 hover:border-[#c5a059] transition-colors shadow-2xs"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-zinc-100 text-zinc-700 rounded">
+                      {room.capacity} Guests
+                    </span>
+                    {room.hasKaabaView && (
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-amber-50 text-amber-800 rounded border border-amber-200">
+                        Kaaba View
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="text-base font-bold text-zinc-900">
+                    {room.roomType}
+                  </h3>
+                  <div className="flex items-center gap-2 mt-2 text-xs text-zinc-500">
+                    <FaBed className="text-[#c5a059]" />
+                    <span>Dedicated pilgrim accommodation</span>
+                  </div>
+                </div>
 
-                    return (
-                      <tr key={idx} className="hover:bg-zinc-50/80 transition-colors">
-                        <td className="py-3.5 px-4">
-                          <p className="font-semibold text-zinc-900 text-sm">{room.roomType}</p>
-                          <span className="text-[11px] text-zinc-400">Ensuite Bath • Clean Linens • Housekeeping</span>
-                        </td>
-                        <td className="py-3.5 px-4 text-center">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-zinc-100 text-zinc-800 text-xs font-semibold">
-                            <FaUserFriends className="text-[#c5a059]" />
-                            <span>{room.capacity === 1 ? "1 Bed (Sharing)" : `${room.capacity} Guests`}</span>
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-center">
-                          {room.hasKaabaView ? (
-                            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
-                              Kaaba / Haram View
-                            </span>
-                          ) : (
-                            <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
-                              City / Standard View
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 text-right">
-                          <div className="font-extrabold text-zinc-950 text-base">
-                            {room.pricePerNight} <span className="text-xs font-normal text-zinc-500">SAR</span>
-                          </div>
-                          <span className="text-[10px] text-zinc-400">Per Night</span>
-                        </td>
-                        <td className="py-3.5 px-4 text-right">
-                          <a
-                            href={itemWaLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#4295a5] hover:bg-[#327784] text-white text-xs font-bold tracking-wider uppercase transition-colors shadow-2xs"
-                          >
-                            <FaWhatsapp className="text-sm" />
-                            <span>Reserve</span>
-                          </a>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-8 text-center space-y-4">
-              <div className="max-w-xl mx-auto">
-                <span className="px-3 py-1 bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider rounded-full inline-block mb-2">
-                  Pricing Upon Request
-                </span>
-                <h3 className="text-lg sm:text-xl font-bold text-zinc-900">
-                  Contact Us For Current {hotel.name} Tariffs
-                </h3>
-                <p className="mt-2 text-xs sm:text-sm text-zinc-600 leading-relaxed">
-                  Nightly rates for this property fluctuate with seasonal pilgrimage demand. Contact our dedicated Umrah concierge on WhatsApp for instant pricing, room availability, and custom group quotes.
-                </p>
-                <div className="mt-5">
-                  <a
-                    href={waLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs sm:text-sm font-bold tracking-wider uppercase transition-colors shadow-md"
-                  >
-                    <FaWhatsapp className="text-lg" />
-                    <span>Inquire Rates On WhatsApp</span>
-                  </a>
+                <div className="pt-3 border-t border-zinc-100">
+                  <div className="flex items-baseline justify-between">
+                    <div>
+                      <span className="text-xl font-extrabold text-zinc-900">
+                        SAR {room.pricePerNight}
+                      </span>
+                      <span className="text-[11px] text-zinc-500 font-semibold ml-1">/ Night</span>
+                    </div>
+                    {isDateFiltered && room.totalPrice && (
+                      <span className="text-xs text-zinc-700 font-bold bg-[#faf6ed] px-2 py-1 rounded border border-[#e8dcbf]">
+                        SAR {room.totalPrice} ({nights}N)
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
-
-        {/* Trust Guarantees (matching Transport layout) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-          <div className="bg-white border border-zinc-200 p-5 flex items-start gap-3 shadow-sm">
-            <FaShieldAlt className="text-2xl text-[#c5a059] shrink-0 mt-1" />
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-900">100% Verified Hotel Booking</h4>
-              <p className="text-xs text-zinc-500 mt-1">Official hotel confirmation vouchers issued directly with guaranteed 24/7 check-in reception.</p>
-            </div>
+            ))}
           </div>
-          <div className="bg-white border border-zinc-200 p-5 flex items-start gap-3 shadow-sm">
-            <FaCheck className="text-2xl text-emerald-600 shrink-0 mt-1" />
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-900">Transparent Fixed SAR Rates</h4>
-              <p className="text-xs text-zinc-500 mt-1">Zero hidden booking commissions or surprise taxes. Transparent nightly room rates in SAR.</p>
-            </div>
-          </div>
-          <div className="bg-white border border-zinc-200 p-5 flex items-start gap-3 shadow-sm">
-            <FaWhatsapp className="text-2xl text-[#25D366] shrink-0 mt-1" />
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-900">Direct WhatsApp Concierge</h4>
-              <p className="text-xs text-zinc-500 mt-1">Instant voucher delivery, room preference requests, and direct Haram shuttle guidance.</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Google Maps Location Section */}
-        {mapLocation && (
-          <section className="mb-12 border border-zinc-200 bg-white p-5 sm:p-7 shadow-sm">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-zinc-900">Hotel Location &amp; Haram Proximity</h2>
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1 inline-block text-sm text-zinc-600 hover:text-[#9b762c] hover:underline"
-                >
-                  {mapLocation}
-                </a>
-              </div>
-              <a
-                href={mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-[#c5a059] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#b08c47] transition-colors"
-              >
-                <FaMapMarkerAlt />
-                Get Directions
-              </a>
-            </div>
-            <iframe
-              title={`${hotel.name} location map`}
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`}
-              className="h-72 w-full border-0 sm:h-96"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </section>
-        )}
+        </section>
       </main>
 
       <Footer />

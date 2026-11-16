@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { isHotelPriceAvailable } from "@/lib/hotelPricing";
+import {
+  isValidHotelDate,
+  resolveHotelPricingForDates,
+  calculateNights,
+} from "@/lib/hotelPricing";
 
-// Public API: Get all active hotels with rooms
-// Supports: ?city=...&stars=...&sort=...&search=...
+// Public API: Get all active hotels with rooms & resolved date pricing
+// Supports: ?city=...&stars=...&sort=...&search=...&checkIn=...&checkOut=...
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -13,7 +17,10 @@ export async function GET(req: NextRequest) {
     const search = searchParams.get("search") || "";
     const featured = searchParams.get("featured") || "";
     const checkIn = searchParams.get("checkIn") || "";
-    const validCheckIn = /^\d{4}-\d{2}-\d{2}$/.test(checkIn) ? checkIn : "";
+    const checkOut = searchParams.get("checkOut") || "";
+
+    const validCheckIn = isValidHotelDate(checkIn) ? checkIn : "";
+    const validCheckOut = isValidHotelDate(checkOut) ? checkOut : "";
 
     const where: any = { isActive: true };
 
@@ -43,46 +50,78 @@ export async function GET(req: NextRequest) {
       where.featured = true;
     }
 
-    let orderBy: any = { order: "asc" };
-    if (sort === "price-asc") orderBy = { startingPrice: "asc" };
-    else if (sort === "price-desc") orderBy = { startingPrice: "desc" };
-    else if (sort === "stars-desc") orderBy = { stars: "desc" };
-    else if (sort === "distance") orderBy = { distance: "asc" };
-
     const hotels = await prisma.hotel.findMany({
       where,
-      include: { rooms: true, pricePeriods: true },
-      orderBy,
+      include: {
+        rooms: { orderBy: { pricePerNight: "asc" } },
+        pricePeriods: { orderBy: { validFrom: "asc" } },
+      },
+      orderBy: { order: "asc" },
     });
 
+    const nights = calculateNights(validCheckIn, validCheckOut);
+
     const customerHotels = hotels.map((hotel) => {
-      const hasPrice = isHotelPriceAvailable(hotel);
-      const datePrice = validCheckIn
-        ? hotel.pricePeriods.find((period) =>
-            validCheckIn >= period.validFrom && validCheckIn <= period.validUntil
-          )
-        : null;
-      const effectiveStartingPrice = datePrice
-        ? Number(datePrice.pricePerNight)
-        : Number(hotel.startingPrice || 0);
-      const effectiveRooms = datePrice
-        ? hotel.rooms.map((room) => ({
-            ...room,
-            pricePerNight: Number(datePrice.pricePerNight),
-          }))
-        : hotel.rooms;
+      const pricing = resolveHotelPricingForDates(
+        hotel,
+        validCheckIn || null,
+        validCheckOut || null
+      );
+
       return {
         ...hotel,
-        isContactPricing: !hasPrice,
-        startingPrice: hasPrice ? effectiveStartingPrice : 0,
-        rooms: hasPrice ? effectiveRooms : [],
-        appliedPricePeriod: datePrice
-          ? { validFrom: datePrice.validFrom, validUntil: datePrice.validUntil }
-          : null,
+        startingPrice: pricing.effectiveStartingPrice,
+        isContactPricing: pricing.isContactPricing || !pricing.hasPrice,
+        rooms: pricing.effectiveRooms,
+        appliedPricePeriod: pricing.appliedPeriod,
+        pricingDetails: {
+          hasPrice: pricing.hasPrice,
+          isDateFiltered: pricing.isDateFiltered,
+          isValidForDates: pricing.isValidForDates,
+          rateSource: pricing.rateSource,
+          rateDescription: pricing.rateDescription,
+          nights: pricing.nights,
+          totalPrice: pricing.totalPrice,
+          checkIn: validCheckIn,
+          checkOut: validCheckOut,
+        },
       };
     });
 
-    return NextResponse.json({ success: true, hotels: customerHotels });
+    // Custom sorting incorporating date-resolved prices
+    if (sort === "price-asc") {
+      customerHotels.sort((a, b) => {
+        const aHasPrice = a.pricingDetails.hasPrice;
+        const bHasPrice = b.pricingDetails.hasPrice;
+        if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1;
+        return a.startingPrice - b.startingPrice;
+      });
+    } else if (sort === "price-desc") {
+      customerHotels.sort((a, b) => {
+        const aHasPrice = a.pricingDetails.hasPrice;
+        const bHasPrice = b.pricingDetails.hasPrice;
+        if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1;
+        return b.startingPrice - a.startingPrice;
+      });
+    } else if (sort === "stars-desc") {
+      customerHotels.sort((a, b) => (b.stars || 3) - (a.stars || 3));
+    } else if (sort === "distance") {
+      customerHotels.sort((a, b) => {
+        const distA = parseInt(a.distance) || 9999;
+        const distB = parseInt(b.distance) || 9999;
+        return distA - distB;
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      hotels: customerHotels,
+      searchMeta: {
+        checkIn: validCheckIn,
+        checkOut: validCheckOut,
+        nights,
+      },
+    });
   } catch (error: any) {
     if (error?.digest === "NEXT_PRERENDER_INTERRUPTED") throw error;
     console.error("Public hotels API error:", error);

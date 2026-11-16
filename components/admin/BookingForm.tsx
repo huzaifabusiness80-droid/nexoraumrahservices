@@ -1,8 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  resolveHotelPricingForDates,
+  formatHotelDate,
+  calculateNights,
+} from "@/lib/hotelPricing";
 import {
   FaHotel,
   FaCar,
@@ -197,6 +202,36 @@ export default function BookingForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  // Auto-fetch hotels for rate lookup
+  const [availableHotels, setAvailableHotels] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (serviceType === "UMRAH_HOTEL") {
+      fetch("/api/admin/hotels")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.success && Array.isArray(data.hotels)) {
+            setAvailableHotels(data.hotels);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [serviceType]);
+
+  const matchedHotel = useMemo(() => {
+    if (serviceType !== "UMRAH_HOTEL" || !itemName.trim()) return null;
+    return availableHotels.find(
+      (h) =>
+        h.name.toLowerCase().trim() === itemName.toLowerCase().trim() ||
+        h.slug === itemName.toLowerCase().trim()
+    );
+  }, [availableHotels, itemName, serviceType]);
+
+  const hotelPricingCalculation = useMemo(() => {
+    if (!matchedHotel) return null;
+    return resolveHotelPricingForDates(matchedHotel, pickupDate, returnDate);
+  }, [matchedHotel, pickupDate, returnDate]);
 
   // Hotel room helpers
   const addRoom = () => {
@@ -490,17 +525,84 @@ export default function BookingForm({
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
-                    Hotel Name <span className="text-red-500">*</span>
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider">
+                      Hotel Name <span className="text-red-500">*</span>
+                    </label>
+                    {availableHotels.length > 0 && (
+                      <span className="text-[10px] text-zinc-400">
+                        {availableHotels.length} hotels in database
+                      </span>
+                    )}
+                  </div>
                   <input
                     type="text"
                     required
+                    list="admin-hotels-list"
                     value={itemName}
-                    onChange={(e) => setItemName(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setItemName(val);
+                      const found = availableHotels.find(
+                        (h) => h.name.toLowerCase() === val.toLowerCase()
+                      );
+                      if (found && found.city && !pickupLocation) {
+                        setPickupLocation(found.city);
+                      }
+                    }}
                     placeholder="e.g. Swissotel Al Maqam Makkah"
                     className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg text-xs text-zinc-900 focus:outline-none focus:border-[#c5a059]"
                   />
+                  <datalist id="admin-hotels-list">
+                    {availableHotels.map((h) => (
+                      <option key={h.id} value={h.name}>
+                        {h.city} • {h.stars}★ • SAR {h.startingPrice}/nt
+                      </option>
+                    ))}
+                  </datalist>
+
+                  {/* Live Hotel Rate & Period Insight Banner */}
+                  {matchedHotel && hotelPricingCalculation && (
+                    <div className="mt-2 p-2.5 bg-[#faf6ed] border border-[#e8dcbf] rounded-lg text-xs flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-[#866526] flex items-center gap-1.5">
+                          <span>{matchedHotel.name}</span>
+                          <span className="text-[10px] bg-white px-1.5 py-0.5 rounded border border-[#e8dcbf]">
+                            {hotelPricingCalculation.rateDescription}
+                          </span>
+                        </div>
+                        {hotelPricingCalculation.hasPrice ? (
+                          <div className="text-[11px] text-zinc-700 mt-0.5">
+                            Rate: <strong>SAR {hotelPricingCalculation.effectiveStartingPrice}</strong> / night
+                            {pickupDate && returnDate && (
+                              <span>
+                                {" "}• <strong>{hotelPricingCalculation.nights} Nights</strong> • Total for 1 room:{" "}
+                                <strong>SAR {hotelPricingCalculation.totalPrice}</strong>
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-amber-800 font-semibold mt-0.5 block">
+                            Contact for pricing (No fixed tariff for these dates)
+                          </span>
+                        )}
+                      </div>
+
+                      {hotelPricingCalculation.hasPrice && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const calculatedTotal =
+                              hotelPricingCalculation.totalPrice * (hotelRooms.length || 1);
+                            setTotalPrice(calculatedTotal);
+                          }}
+                          className="px-2.5 py-1 bg-[#c5a059] hover:bg-[#b08c47] text-white text-[10px] font-bold uppercase tracking-wider rounded transition-colors cursor-pointer"
+                        >
+                          Apply Rate: SAR {hotelPricingCalculation.totalPrice * (hotelRooms.length || 1)}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div>
