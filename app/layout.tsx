@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import Script from "next/script";
 import { LanguageProvider } from "@/context/LanguageContext";
+import AiAssistant from "@/components/AiAssistant";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -134,6 +135,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col font-sans bg-white text-zinc-900 selection:bg-black selection:text-white">
         <LanguageProvider>{children}</LanguageProvider>
+        <AiAssistant />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-764F2YT93E"
           strategy="afterInteractive"
