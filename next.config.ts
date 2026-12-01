@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
+    loader: "custom",
+    loaderFile: "./lib/cloudinaryImageLoader.ts",
     remotePatterns: [
       {
         protocol: "https",

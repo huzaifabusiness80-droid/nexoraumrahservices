@@ -4,13 +4,13 @@ import prisma from "@/lib/prisma";
 // Public API: Get all active rental cars
 // Supports: ?category=...&brand=...&sort=...&search=...
 export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const category = searchParams.get("category") || "";
-    const brand = searchParams.get("brand") || "";
-    const sort = searchParams.get("sort") || "";
-    const search = searchParams.get("search") || "";
+  const { searchParams } = new URL(req.url);
+  const category = searchParams.get("category") || "";
+  const brand = searchParams.get("brand") || "";
+  const sort = searchParams.get("sort") || "";
+  const search = searchParams.get("search") || "";
 
+  try {
     const where: any = { isActive: true };
 
     if (category) {
