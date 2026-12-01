@@ -1,14 +1,80 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { isValidHotelDate } from "@/lib/hotelPricing";
+import {
+  isValidHotelDate,
+  resolveHotelPricingForDates,
+  calculateNights,
+} from "@/lib/hotelPricing";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const { searchParams } = new URL(req.url);
+    const city = searchParams.get("city") || "";
+    const search = searchParams.get("search") || "";
+    const checkIn = searchParams.get("checkIn") || "";
+    const checkOut = searchParams.get("checkOut") || "";
+
+    const validCheckIn = isValidHotelDate(checkIn) ? checkIn : "";
+    const validCheckOut = isValidHotelDate(checkOut) ? checkOut : "";
+
+    const where: any = {};
+
+    if (city && city !== "ALL") {
+      where.city = { equals: city, mode: "insensitive" };
+    }
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: "insensitive" } },
+        { city: { contains: search, mode: "insensitive" } },
+        { distance: { contains: search, mode: "insensitive" } },
+      ];
+    }
+
     const hotels = await prisma.hotel.findMany({
-      include: { rooms: true },
+      where,
+      include: {
+        rooms: { orderBy: { pricePerNight: "asc" } },
+        pricePeriods: { orderBy: { validFrom: "asc" } },
+      },
       orderBy: { order: "asc" },
     });
-    return NextResponse.json({ success: true, hotels });
+
+    const nights = calculateNights(validCheckIn, validCheckOut);
+
+    const adminHotels = hotels.map((hotel) => {
+      const pricing = resolveHotelPricingForDates(
+        hotel,
+        validCheckIn || null,
+        validCheckOut || null
+      );
+
+      return {
+        ...hotel,
+        pricingDetails: {
+          hasPrice: pricing.hasPrice,
+          isDateFiltered: pricing.isDateFiltered,
+          isValidForDates: pricing.isValidForDates,
+          effectiveStartingPrice: pricing.effectiveStartingPrice,
+          nights: pricing.nights,
+          totalPrice: pricing.totalPrice,
+          rateSource: pricing.rateSource,
+          rateDescription: pricing.rateDescription,
+          appliedPeriod: pricing.appliedPeriod,
+          effectiveRooms: pricing.effectiveRooms,
+        },
+      };
+    });
+
+    return NextResponse.json({
+      success: true,
+      hotels: adminHotels,
+      searchMeta: {
+        checkIn: validCheckIn,
+        checkOut: validCheckOut,
+        nights,
+      },
+    });
   } catch (error: any) {
     return NextResponse.json({ error: error?.message }, { status: 500 });
   }
@@ -21,6 +87,8 @@ export async function POST(req: NextRequest) {
       name,
       slug,
       city,
+      hotelType,
+      category,
       stars,
       distance,
       address,
@@ -35,6 +103,7 @@ export async function POST(req: NextRequest) {
       rooms,
       isActive,
       featured,
+      pricePeriods,
     } = body;
 
     if (!name || !city || !image) {
@@ -70,6 +139,8 @@ export async function POST(req: NextRequest) {
         name,
         slug: generatedSlug,
         city,
+        hotelType: ["Economy", "Standard", "Deluxe", "Luxury"].includes(hotelType) ? hotelType : "Economy",
+        category: ["Economy", "Executive Economy"].includes(category) ? category : "",
         stars: Number(stars || 5),
         distance: distance || "Near Haram",
         address: address || "",
@@ -93,8 +164,23 @@ export async function POST(req: NextRequest) {
               }))
             : [],
         },
+        pricePeriods: {
+          create: Array.isArray(pricePeriods)
+            ? pricePeriods
+                .filter((period: any) => isValidHotelDate(period.validFrom) && isValidHotelDate(period.validUntil))
+                .filter((period: any) => Number(period.pricePerNight) > 0 && period.validUntil >= period.validFrom)
+                .map((period: any) => ({
+                  validFrom: period.validFrom,
+                  validUntil: period.validUntil,
+                  pricePerNight: Number(period.pricePerNight),
+                }))
+            : [],
+        },
       },
-      include: { rooms: true },
+      include: {
+        rooms: true,
+        pricePeriods: { orderBy: { validFrom: "asc" } },
+      },
     });
 
     return NextResponse.json({ success: true, hotel });

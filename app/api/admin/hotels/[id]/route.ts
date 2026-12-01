@@ -7,7 +7,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const { id } = await params;
     const hotel = await prisma.hotel.findUnique({
       where: { id },
-      include: { rooms: true },
+      include: { rooms: true, pricePeriods: { orderBy: { validFrom: "asc" } } },
     });
     if (!hotel) {
       return NextResponse.json({ error: "Hotel not found" }, { status: 404 });
@@ -25,6 +25,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const {
       name,
       city,
+      hotelType,
+      category,
       stars,
       distance,
       address,
@@ -39,6 +41,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       rooms,
       isActive,
       featured,
+      pricePeriods,
     } = body;
 
     const contactPricing = Boolean(isContactPricing);
@@ -66,12 +69,21 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         where: { hotelId: id },
       });
     }
+    if (Array.isArray(pricePeriods)) {
+      await prisma.hotelPricePeriod.deleteMany({ where: { hotelId: id } });
+    }
 
     const updated = await prisma.hotel.update({
       where: { id },
       data: {
         name,
         city,
+        hotelType: hotelType !== undefined
+          ? (["Economy", "Standard", "Deluxe", "Luxury"].includes(hotelType) ? hotelType : "Economy")
+          : undefined,
+        category: category !== undefined
+          ? (["Economy", "Executive Economy"].includes(category) ? category : "")
+          : undefined,
         stars: stars !== undefined ? Number(stars) : undefined,
         distance,
         address,
@@ -95,8 +107,23 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
               })),
             }
           : undefined,
+        pricePeriods: !contactPricing && Array.isArray(pricePeriods)
+          ? {
+              create: pricePeriods
+                .filter((period: any) => isValidHotelDate(period.validFrom) && isValidHotelDate(period.validUntil))
+                .filter((period: any) => Number(period.pricePerNight) > 0 && period.validUntil >= period.validFrom)
+                .map((period: any) => ({
+                  validFrom: period.validFrom,
+                  validUntil: period.validUntil,
+                  pricePerNight: Number(period.pricePerNight),
+                })),
+            }
+          : undefined,
       },
-      include: { rooms: true },
+      include: {
+        rooms: { orderBy: { pricePerNight: "asc" } },
+        pricePeriods: { orderBy: { validFrom: "asc" } },
+      },
     });
 
     return NextResponse.json({ success: true, hotel: updated });
