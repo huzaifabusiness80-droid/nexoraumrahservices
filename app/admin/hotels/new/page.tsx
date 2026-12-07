@@ -43,7 +43,7 @@ export default function AdminNewHotelPage() {
     { roomType: "Kaaba View Executive Suite", capacity: 2, pricePerNight: 950, hasKaabaView: true },
   ]);
   const [pricePeriods, setPricePeriods] = useState<
-    { validFrom: string; validUntil: string; pricePerNight: number | "" }[]
+    { validFrom: string; validUntil: string; roomType: string; pricePerNight: number | "" }[]
   >([]);
 
   const handleAddRoom = () => {
@@ -60,9 +60,11 @@ export default function AdminNewHotelPage() {
   const handleAddPricePeriod = () => {
     setPricePeriods((prev) => [
       ...prev,
-      { validFrom: "", validUntil: "", pricePerNight: startingPrice || 450 },
+      { validFrom: "", validUntil: "", roomType: "", pricePerNight: startingPrice || 450 },
     ]);
   };
+
+  const roomTypeOptions = Array.from(new Set(rooms.map((room) => room.roomType.trim()).filter(Boolean)));
 
   const handleRoomChange = (index: number, field: string, val: any) => {
     setRooms((prev) =>
@@ -423,7 +425,7 @@ export default function AdminNewHotelPage() {
             ) : (
               <div className="space-y-3">
                 {pricePeriods.map((period, index) => (
-                  <div key={index} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end border border-zinc-100 rounded-lg p-3">
+                  <div key={index} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1.2fr_1fr_auto] gap-3 items-end border border-zinc-100 rounded-lg p-3">
                     <div>
                       <label className="block text-[10px] font-bold text-zinc-500 uppercase mb-1">Valid From</label>
                       <input
@@ -443,6 +445,22 @@ export default function AdminNewHotelPage() {
                         onChange={(e) => setPricePeriods((prev) => prev.map((item, i) => i === index ? { ...item, validUntil: e.target.value } : item))}
                         className="w-full px-3 py-2 border border-zinc-200 rounded-lg text-sm"
                       />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-zinc-500 uppercase mb-1">Room Type</label>
+                      <select
+                        value={period.roomType}
+                        onChange={(e) => setPricePeriods((prev) => prev.map((item, i) => i === index ? { ...item, roomType: e.target.value } : item))}
+                        className="w-full px-3 py-2 border border-zinc-200 rounded-lg text-sm"
+                      >
+                        <option value="">All Room Types</option>
+                        {!roomTypeOptions.includes(period.roomType) && period.roomType && (
+                          <option value={period.roomType}>{period.roomType}</option>
+                        )}
+                        {roomTypeOptions.map((roomType) => (
+                          <option key={roomType} value={roomType}>{roomType}</option>
+                        ))}
+                      </select>
                     </div>
                     <div>
                       <label className="block text-[10px] font-bold text-zinc-500 uppercase mb-1">Price / Night SAR</label>

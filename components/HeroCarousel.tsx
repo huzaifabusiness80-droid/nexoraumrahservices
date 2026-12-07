@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { FaArrowRight } from "react-icons/fa";
 import { useLanguage } from "@/context/LanguageContext";
+import HeroBookingWidget from "@/components/HeroBookingWidget";
 
 export default function HeroCarousel() {
   const { t, isRtl } = useLanguage();
@@ -31,7 +32,7 @@ export default function HeroCarousel() {
   const active = slides[currentSlide] || slides[0];
 
   return (
-    <section className="relative w-full min-h-[480px] sm:min-h-[540px] md:min-h-[620px] lg:h-[720px] xl:h-[780px] flex items-center overflow-hidden bg-black py-16 sm:py-20 lg:py-0">
+    <section className="relative w-full min-h-[900px] sm:min-h-[880px] lg:min-h-[760px] flex items-center overflow-hidden bg-black py-8 sm:py-10">
       {/* 4-Image Background Carousel */}
       <div className="absolute inset-0 w-full h-full">
         {slides.map((slide, index) => {
@@ -56,7 +57,7 @@ export default function HeroCarousel() {
         })}
       </div>
 
-      <div className="relative z-20 max-w-7xl mx-auto w-full px-5 sm:px-8 flex flex-col justify-center">
+      <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-col justify-center gap-5 px-5 sm:px-8">
         <div className="max-w-[1160px] animate-hero-text">
           <div className="inline-flex items-center bg-[#c5a059]/90 text-white px-3 sm:px-5 py-1.5 sm:py-2 mb-4 sm:mb-6 rounded-full shadow-[0_12px_24px_rgba(0,0,0,0.22)] backdrop-blur-sm">
             <span className="text-[10px] sm:text-[11px] font-bold tracking-[0.18em] uppercase">
@@ -64,12 +65,12 @@ export default function HeroCarousel() {
             </span>
           </div>
 
-          <h1 className="max-w-[1120px] text-3xl sm:text-5xl md:text-6xl lg:text-[68px] xl:text-[76px] font-semibold text-white tracking-[-0.045em] leading-[0.98] sm:leading-[1.02] mb-4 sm:mb-5 drop-shadow-[0_8px_30px_rgba(0,0,0,0.28)]">
+          <h1 className="max-w-[1120px] text-3xl sm:text-5xl md:text-6xl lg:text-[58px] xl:text-[62px] font-semibold text-white tracking-[-0.045em] leading-[0.98] sm:leading-[1.02] mb-3 sm:mb-4 drop-shadow-[0_8px_30px_rgba(0,0,0,0.28)]">
             <span className="block">{active.titleLine1}</span>
             <span className="block text-zinc-100/95 mt-1 sm:mt-2">{active.titleLine2}</span>
           </h1>
 
-          <p className="text-sm sm:text-base md:text-lg lg:text-xl text-zinc-100 max-w-[700px] leading-relaxed mb-6 sm:mb-8 font-normal drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)]">
+          <p className="text-sm sm:text-base md:text-lg lg:text-xl text-zinc-100 max-w-[700px] leading-relaxed mb-4 sm:mb-5 font-normal drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)]">
             {active.description}
           </p>
 
@@ -91,6 +92,9 @@ export default function HeroCarousel() {
               Book Your Ride
             </a>
           </div>
+        </div>
+        <div className="w-full max-w-[1160px]">
+          <HeroBookingWidget />
         </div>
       </div>
 

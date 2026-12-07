@@ -172,6 +172,7 @@ export async function POST(req: NextRequest) {
                 .map((period: any) => ({
                   validFrom: period.validFrom,
                   validUntil: period.validUntil,
+                  roomType: String(period.roomType || "").trim(),
                   pricePerNight: Number(period.pricePerNight),
                 }))
             : [],

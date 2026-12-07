@@ -244,6 +244,7 @@ model HotelPricePeriod {
   hotel         Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
   validFrom     String
   validUntil    String
+  roomType      String   @default("")
   pricePerNight Float
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt

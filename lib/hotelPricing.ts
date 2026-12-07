@@ -2,6 +2,7 @@ export interface HotelPricePeriodItem {
   id?: string;
   validFrom: string;
   validUntil: string;
+  roomType?: string;
   pricePerNight: number;
 }
 
@@ -37,6 +38,7 @@ export interface ResolvedHotelPricing {
   appliedPeriod: {
     validFrom: string;
     validUntil: string;
+    roomType?: string;
     pricePerNight: number;
     label: string;
     isCustomPeriod: boolean;
@@ -186,53 +188,72 @@ export function resolveHotelPricingForDates(
   const stayStart = validCheckIn;
   const stayEnd = validCheckOut || validCheckIn;
 
-  // Matching price period: covers checkIn OR overlaps with stay
-  let matchedPeriod = periods.find(
-    (p) => stayStart >= p.validFrom && stayStart <= p.validUntil
+  const matchingPeriods = periods.filter((period) =>
+    stayStart >= period.validFrom && stayStart <= period.validUntil
   );
-
-  if (!matchedPeriod && validCheckOut) {
-    // If checkIn was just before period or stay overlaps
-    matchedPeriod = periods.find(
-      (p) => stayStart <= p.validUntil && stayEnd >= p.validFrom
+  if (matchingPeriods.length === 0 && validCheckOut) {
+    matchingPeriods.push(
+      ...periods.filter((period) => stayStart <= period.validUntil && stayEnd >= period.validFrom)
     );
   }
+
+  const hotelRooms = Array.isArray(hotel.rooms) ? hotel.rooms : [];
+  const roomSpecificPeriods = matchingPeriods.filter((period) => period.roomType?.trim());
+  const generalPeriod = matchingPeriods.find((period) => !period.roomType?.trim());
+  const matchedPeriod =
+    generalPeriod ||
+    roomSpecificPeriods.find((period) =>
+      hotelRooms.some(
+        (room) => room.roomType.trim().toLowerCase() === period.roomType?.trim().toLowerCase()
+      )
+    );
 
   if (matchedPeriod) {
     const periodNightlyRate = Number(matchedPeriod.pricePerNight);
     const baseStarting = Number(hotel.startingPrice || 0);
-    const ratio = baseStarting > 0 ? periodNightlyRate / baseStarting : 1;
+    const generalRatio = generalPeriod && baseStarting > 0 ? Number(generalPeriod.pricePerNight) / baseStarting : 1;
     const periodValidity = formatHotelPriceValidity(matchedPeriod.validFrom, matchedPeriod.validUntil) || "";
 
-    const effectiveRooms = Array.isArray(hotel.rooms)
-      ? hotel.rooms.map((r) => {
-          const baseRoomPrice = Number(r.pricePerNight || baseStarting || periodNightlyRate);
-          const scaledPrice = baseStarting > 0 ? Math.round(baseRoomPrice * ratio) : periodNightlyRate;
-          return {
-            id: r.id,
-            roomType: r.roomType,
-            capacity: r.capacity || 2,
-            pricePerNight: scaledPrice,
-            totalPrice: scaledPrice * nights,
-            hasKaabaView: Boolean(r.hasKaabaView),
-          };
-        })
-      : [];
+    const effectiveRooms = hotelRooms.map((room) => {
+      const baseRoomPrice = Number(room.pricePerNight || baseStarting || periodNightlyRate);
+      const roomPeriod = roomSpecificPeriods.find(
+        (period) => period.roomType?.trim().toLowerCase() === room.roomType.trim().toLowerCase()
+      );
+      const nightlyRate = roomPeriod
+        ? Number(roomPeriod.pricePerNight)
+        : generalPeriod
+          ? Math.round(baseRoomPrice * generalRatio)
+          : baseRoomPrice;
+
+      return {
+        id: room.id,
+        roomType: room.roomType,
+        capacity: room.capacity || 2,
+        pricePerNight: nightlyRate,
+        totalPrice: nightlyRate * nights,
+        hasKaabaView: Boolean(room.hasKaabaView),
+      };
+    });
+    const effectiveStartingPrice = effectiveRooms.length
+      ? Math.min(...effectiveRooms.map((room) => room.pricePerNight))
+      : periodNightlyRate;
+    const appliedPrice = generalPeriod ? Number(generalPeriod.pricePerNight) : periodNightlyRate;
 
     return {
       hasPrice: true,
       isContactPricing: false,
       isDateFiltered: true,
       isValidForDates: true,
-      effectiveStartingPrice: periodNightlyRate,
+      effectiveStartingPrice,
       nights,
-      totalPrice: periodNightlyRate * nights,
+      totalPrice: effectiveStartingPrice * nights,
       rateSource: "SPECIAL_PERIOD",
       rateDescription: `Special Period (${periodValidity})`,
       appliedPeriod: {
         validFrom: matchedPeriod.validFrom,
         validUntil: matchedPeriod.validUntil,
-        pricePerNight: periodNightlyRate,
+        roomType: matchedPeriod.roomType,
+        pricePerNight: appliedPrice,
         label: periodValidity,
         isCustomPeriod: true,
       },

@@ -1,0 +1,2 @@
+ALTER TABLE "HotelPricePeriod"
+ADD COLUMN "roomType" TEXT NOT NULL DEFAULT '';
