@@ -11,7 +11,7 @@ export default function TransportBookingBanner() {
 
   return (
     <section className="w-full bg-[#11151c] py-16 sm:py-20 lg:py-24 overflow-hidden font-sans">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left Side: Content */}
           <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center">

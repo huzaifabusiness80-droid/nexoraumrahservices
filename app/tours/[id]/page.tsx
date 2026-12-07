@@ -5,6 +5,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ServiceImageGallery from "@/components/ServiceImageGallery";
+import ServiceReviewsSection from "@/components/ServiceReviewsSection";
 import BookServiceModal from "@/components/BookServiceModal";
 import prisma from "@/lib/prisma";
 import { uaeTours, UaeTourItem } from "@/lib/data/tourData";
@@ -138,7 +139,7 @@ export default async function TourDetailPage({ params }: Props) {
 
       {/* Breadcrumb Bar */}
       <div className="bg-zinc-100 border-b border-zinc-200 py-3">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-xs text-zinc-600 flex items-center gap-2">
+        <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-xs text-zinc-600 flex items-center gap-2">
           <Link href="/" className="hover:text-black">Home</Link>
           <span>/</span>
           <Link
@@ -152,35 +153,31 @@ export default async function TourDetailPage({ params }: Props) {
         </div>
       </div>
 
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+      <main className="flex-1 max-w-[1560px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-12">
           {/* Left Column: Image & Details */}
           <div className="lg:col-span-7 bg-white border border-zinc-200 shadow-sm">
-            <div className="relative w-full h-80 sm:h-96 bg-zinc-950">
-              <Image
-                src={tour.image}
-                alt={tour.title}
-                fill
-                sizes="100vw"
-                priority
-                className="object-cover object-center"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-              <div className="absolute top-4 left-4">
+            <ServiceImageGallery
+              mainImage={tour.image}
+              images={galleryImages}
+              alt={tour.title}
+              heroHeightClass="h-[380px] sm:h-[520px] lg:h-[600px]"
+              topLeftOverlay={
                 <span className="px-3 py-1 bg-[#c5a059] text-black text-xs font-bold uppercase tracking-wider">
                   {tour.badge}
                 </span>
-              </div>
-              <div className="absolute bottom-6 left-6 right-6 text-white">
-                <span className="text-xs uppercase tracking-widest text-[#e4be72] font-semibold flex items-center gap-1.5 mb-1">
-                  <FaClock /> {tour.duration}
-                </span>
-                <h1 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight">
-                  {tour.title}
-                </h1>
-              </div>
-            </div>
-            <ServiceImageGallery images={galleryImages} alt={tour.title} />
+              }
+              bottomOverlay={
+                <>
+                  <span className="text-xs uppercase tracking-widest text-[#e4be72] font-semibold flex items-center gap-1.5 mb-1">
+                    <FaClock /> {tour.duration}
+                  </span>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight">
+                    {tour.title}
+                  </h1>
+                </>
+              }
+            />
 
             {/* Overview */}
             <div className="p-6">
@@ -265,6 +262,12 @@ export default async function TourDetailPage({ params }: Props) {
             </div>
           </div>
         </div>
+
+        <ServiceReviewsSection
+          serviceType={tour.category === "city-tour" ? "UAE_CITY_TOUR" : "DESERT_SAFARI"}
+          itemSlug={tour.id}
+          itemName={tour.title}
+        />
       </main>
 
       <Footer />

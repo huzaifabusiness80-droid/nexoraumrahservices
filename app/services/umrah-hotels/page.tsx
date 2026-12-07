@@ -5,11 +5,15 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import EcommerceCardImage from "@/components/EcommerceCardImage";
 import {
   formatHotelPriceValidity,
   formatHotelDate,
   calculateNights,
   isValidHotelDate,
+  HOTEL_DISTANCE_OPTIONS,
+  getHotelDistanceBucket,
+  getHotelDistanceMeters,
 } from "@/lib/hotelPricing";
 import {
   FaMapMarkerAlt,
@@ -95,6 +99,7 @@ export default function UmrahHotelsPage() {
 
   // Filter States
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+  const [selectedDistances, setSelectedDistances] = useState<string[]>([]);
   const [selectedPriceRanges, setSelectedPriceRanges] = useState<string[]>([]);
   const [selectedStars, setSelectedStars] = useState<string[]>([]);
   const [starFilterReady, setStarFilterReady] = useState(false);
@@ -102,6 +107,7 @@ export default function UmrahHotelsPage() {
   const [sortBy, setSortBy] = useState<string>("recommended");
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   // Initialize searchParams on mount
   useEffect(() => {
@@ -180,6 +186,12 @@ export default function UmrahHotelsPage() {
     );
   };
 
+  const toggleDistance = (bucket: string) => {
+    setSelectedDistances((prev) =>
+      prev.includes(bucket) ? prev.filter((item) => item !== bucket) : [...prev, bucket]
+    );
+  };
+
   const togglePriceRange = (range: string) => {
     setSelectedPriceRanges((prev) =>
       prev.includes(range) ? prev.filter((item) => item !== range) : [...prev, range]
@@ -200,6 +212,7 @@ export default function UmrahHotelsPage() {
 
   const clearFilters = () => {
     setSelectedLocations([]);
+    setSelectedDistances([]);
     setSelectedPriceRanges([]);
     setSelectedStars([]);
     setSelectedTypes([]);
@@ -219,6 +232,13 @@ export default function UmrahHotelsPage() {
   // Base Counts Calculation
   const counts = useMemo(() => {
     const locCounts: Record<string, number> = { Makkah: 0, Madinah: 0 };
+    const distanceCounts: Record<string, number> = {
+      "under-200": 0,
+      "200-500": 0,
+      "500-1000": 0,
+      "above-1000": 0,
+      shuttle: 0,
+    };
     const priceCounts: Record<string, number> = {
       "under-100": 0,
       "100-250": 0,
@@ -245,6 +265,12 @@ export default function UmrahHotelsPage() {
       const cityKey = h.city.charAt(0).toUpperCase() + h.city.slice(1).toLowerCase();
       if (locCounts[cityKey] !== undefined) locCounts[cityKey]++;
 
+      // Distance
+      const distBucket = getHotelDistanceBucket(h.distance);
+      if (distBucket && distanceCounts[distBucket] !== undefined) {
+        distanceCounts[distBucket]++;
+      }
+
       // Price
       const hasPrice = h.pricingDetails ? h.pricingDetails.hasPrice : !h.isContactPricing && h.startingPrice > 0;
       if (!hasPrice) return;
@@ -256,7 +282,7 @@ export default function UmrahHotelsPage() {
       else priceCounts["above-500"]++;
     });
 
-    return { locCounts, priceCounts, starCounts, typeCounts };
+    return { locCounts, distanceCounts, priceCounts, starCounts, typeCounts };
   }, [allHotels]);
 
   // Filtered & Sorted Hotel List
@@ -268,6 +294,14 @@ export default function UmrahHotelsPage() {
       list = list.filter((h) => {
         const cityNorm = h.city.charAt(0).toUpperCase() + h.city.slice(1).toLowerCase();
         return selectedLocations.includes(cityNorm);
+      });
+    }
+
+    // Filter by Distance
+    if (selectedDistances.length > 0) {
+      list = list.filter((h) => {
+        const bucket = getHotelDistanceBucket(h.distance);
+        return bucket !== null && selectedDistances.includes(bucket);
       });
     }
 
@@ -322,14 +356,12 @@ export default function UmrahHotelsPage() {
       list.sort((a, b) => (b.stars || 3) - (a.stars || 3));
     } else if (sortBy === "distance") {
       list.sort((a, b) => {
-        const distA = parseInt(a.distance) || 9999;
-        const distB = parseInt(b.distance) || 9999;
-        return distA - distB;
+        return getHotelDistanceMeters(a.distance) - getHotelDistanceMeters(b.distance);
       });
     }
 
     return list;
-  }, [allHotels, selectedLocations, selectedPriceRanges, selectedStars, selectedTypes, sortBy]);
+  }, [allHotels, selectedLocations, selectedDistances, selectedPriceRanges, selectedStars, selectedTypes, sortBy]);
 
   return (
     <div className="min-h-screen bg-[#fcfdfd] text-zinc-900 flex flex-col font-sans">
@@ -347,7 +379,7 @@ export default function UmrahHotelsPage() {
             priority
           />
         </div>
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <span className="inline-block px-4 py-1.5 bg-[#c5a059] text-black text-xs font-bold uppercase tracking-widest mb-3">
             Official Hotel Tariff
           </span>
@@ -361,7 +393,7 @@ export default function UmrahHotelsPage() {
       </section>
 
       {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-1">
+      <main className="max-w-[1560px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-1">
         
         {/* CHECK-IN & CHECK-OUT DATE FILTER BAR */}
         <div className="mb-6 bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-2xs space-y-3">
@@ -462,10 +494,24 @@ export default function UmrahHotelsPage() {
             </button>
           </div>
         ) : (
-          <div className="flex flex-col lg:flex-row gap-8 items-start relative">
+          <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start relative">
             
+            {/* Mobile Filter Toggle Button */}
+            <div className="w-full lg:hidden flex items-center justify-between bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                className="flex-1 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-900 cursor-pointer"
+              >
+                <span>{mobileFiltersOpen ? "Hide Filters" : "Filter Hotels"}</span>
+                <span className="text-[#b58e45]">
+                  {mobileFiltersOpen ? "−" : "+"}
+                </span>
+              </button>
+            </div>
+
             {/* LEFT SIDEBAR: Sticky Filters */}
-            <aside className="w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-24 self-start bg-white border border-gray-200/90 rounded-xl p-5 shadow-xs space-y-4">
+            <aside className={`${mobileFiltersOpen ? "block" : "hidden"} lg:block w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-24 self-start bg-white border border-gray-200/90 rounded-xl p-5 shadow-xs space-y-4`}>
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider">
                   Filter Hotels
@@ -493,6 +539,26 @@ export default function UmrahHotelsPage() {
                         className="w-4 h-4 rounded border-gray-300 text-[#b58e45] accent-[#b58e45] cursor-pointer"
                       />
                       <span>{loc} ({count})</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* Distance Filter */}
+              <div className="pt-3 border-t border-gray-100">
+                <span className="text-xs font-bold text-gray-800 uppercase tracking-wider block mb-2.5">
+                  Distance
+                </span>
+                <div className="space-y-2">
+                  {HOTEL_DISTANCE_OPTIONS.map((opt) => (
+                    <label key={opt.key} className="flex items-center gap-2.5 text-xs sm:text-sm text-gray-600 hover:text-gray-900 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={selectedDistances.includes(opt.key)}
+                        onChange={() => toggleDistance(opt.key)}
+                        className="w-4 h-4 rounded border-gray-300 text-[#b58e45] accent-[#b58e45] cursor-pointer"
+                      />
+                      <span>{opt.label} ({counts.distanceCounts[opt.key] || 0})</span>
                     </label>
                   ))}
                 </div>
@@ -621,7 +687,7 @@ export default function UmrahHotelsPage() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   {filteredHotels.map((hotel) => {
                     const pricing = hotel.pricingDetails;
                     const hasPrice = pricing ? pricing.hasPrice : !hotel.isContactPricing && hotel.startingPrice > 0;
@@ -653,22 +719,22 @@ export default function UmrahHotelsPage() {
                     return (
                       <article
                         key={hotel.id}
-                        className="bg-white border border-gray-200/80 hover:border-gray-300 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row gap-5 items-stretch shadow-2xs hover:shadow-md transition-shadow duration-200"
+                        className="bg-white border border-gray-200/90 hover:border-[#c5a059]/60 rounded-2xl p-5 sm:p-7 flex flex-col md:flex-row gap-6 lg:gap-8 items-stretch shadow-xs hover:shadow-xl transition-all duration-200"
                       >
-                        {/* Image */}
-                        <div className="relative w-full md:w-64 lg:w-72 h-48 md:h-auto rounded-lg overflow-hidden shrink-0 bg-gray-100">
-                          <Image
-                            src={hotel.image}
-                            alt={hotel.name}
-                            fill
-                            className="object-cover"
-                            sizes="(max-width: 768px) 100vw, 288px"
-                          />
-                          <span className="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-xs text-white text-xs font-semibold px-2.5 py-1 rounded flex items-center gap-1.5 shadow-xs">
+                        {/* Image with E-Commerce Full-Page Hover/Click Lightbox */}
+                        <EcommerceCardImage
+                          src={hotel.image}
+                          gallery={hotel.gallery}
+                          alt={hotel.name}
+                          href={detailUrl}
+                          className="w-full md:w-[380px] lg:w-[430px] xl:w-[460px] h-72 md:h-auto md:min-h-[300px]"
+                          sizes="(max-width: 768px) 100vw, 460px"
+                        >
+                          <span className="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-xs text-white text-xs font-semibold px-2.5 py-1 rounded flex items-center gap-1.5 shadow-xs z-10">
                             <FaMapMarkerAlt className="text-white text-[10px]" />
                             {cityDisplay}
                           </span>
-                        </div>
+                        </EcommerceCardImage>
 
                         {/* Details */}
                         <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">
@@ -733,7 +799,7 @@ export default function UmrahHotelsPage() {
                         </div>
 
                         {/* Pricing & CTA */}
-                        <div className="w-full md:w-52 lg:w-56 flex flex-col justify-between items-end border-t md:border-t-0 md:border-l border-gray-100 pt-3 md:pt-0 md:pl-5 shrink-0 text-right">
+                        <div className="w-full md:w-52 lg:w-56 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-l border-gray-100 pt-4 md:pt-0 md:pl-5 shrink-0 text-left md:text-right">
                           <div>
                             {hasPrice ? (
                               <>

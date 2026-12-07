@@ -146,16 +146,16 @@ export function resolveHotelPricingForDates(
     const baseStarting = Number(hotel.startingPrice || 0);
     const rooms = Array.isArray(hotel.rooms)
       ? hotel.rooms.map((r) => {
-          const roomPrice = Number(r.pricePerNight || baseStarting);
-          return {
-            id: r.id,
-            roomType: r.roomType,
-            capacity: r.capacity || 2,
-            pricePerNight: roomPrice,
-            totalPrice: roomPrice * nights,
-            hasKaabaView: Boolean(r.hasKaabaView),
-          };
-        })
+        const roomPrice = Number(r.pricePerNight || baseStarting);
+        return {
+          id: r.id,
+          roomType: r.roomType,
+          capacity: r.capacity || 2,
+          pricePerNight: roomPrice,
+          totalPrice: roomPrice * nights,
+          hasKaabaView: Boolean(r.hasKaabaView),
+        };
+      })
       : [];
 
     const validityText = formatHotelPriceValidity(hotel.priceValidFrom, hotel.priceValidUntil);
@@ -172,12 +172,12 @@ export function resolveHotelPricingForDates(
       rateDescription: validityText ? `Valid ${validityText}` : "Standard Seasonal Rate",
       appliedPeriod: validityText
         ? {
-            validFrom: hotel.priceValidFrom || "",
-            validUntil: hotel.priceValidUntil || "",
-            pricePerNight: baseStarting,
-            label: validityText,
-            isCustomPeriod: false,
-          }
+          validFrom: hotel.priceValidFrom || "",
+          validUntil: hotel.priceValidUntil || "",
+          pricePerNight: baseStarting,
+          label: validityText,
+          isCustomPeriod: false,
+        }
         : null,
       effectiveRooms: hasPrice ? rooms : [],
     };
@@ -306,16 +306,16 @@ export function resolveHotelPricingForDates(
 
   const effectiveRooms = Array.isArray(hotel.rooms)
     ? hotel.rooms.map((r) => {
-        const roomPrice = Number(r.pricePerNight || basePrice);
-        return {
-          id: r.id,
-          roomType: r.roomType,
-          capacity: r.capacity || 2,
-          pricePerNight: roomPrice,
-          totalPrice: roomPrice * nights,
-          hasKaabaView: Boolean(r.hasKaabaView),
-        };
-      })
+      const roomPrice = Number(r.pricePerNight || basePrice);
+      return {
+        id: r.id,
+        roomType: r.roomType,
+        capacity: r.capacity || 2,
+        pricePerNight: roomPrice,
+        totalPrice: roomPrice * nights,
+        hasKaabaView: Boolean(r.hasKaabaView),
+      };
+    })
     : [];
 
   return {
@@ -330,13 +330,67 @@ export function resolveHotelPricingForDates(
     rateDescription: validityText ? `Valid ${validityText}` : "Standard Seasonal Rate",
     appliedPeriod: validityText
       ? {
-          validFrom: baseFrom || "",
-          validUntil: baseUntil || "",
-          pricePerNight: basePrice,
-          label: validityText,
-          isCustomPeriod: false,
-        }
+        validFrom: baseFrom || "",
+        validUntil: baseUntil || "",
+        pricePerNight: basePrice,
+        label: validityText,
+        isCustomPeriod: false,
+      }
       : null,
     effectiveRooms: hasBasePrice ? effectiveRooms : [],
   };
+}
+
+export const HOTEL_ROOM_TYPE_PRESETS = [
+  { roomType: "Double Room (City View)", capacity: 2, hasKaabaView: false, defaultPrice: 450 },
+  { roomType: "Triple Room", capacity: 3, hasKaabaView: false, defaultPrice: 550 },
+  { roomType: "Quad Room", capacity: 4, hasKaabaView: false, defaultPrice: 650 },
+  { roomType: "Quint Room (5 Beds)", capacity: 5, hasKaabaView: false, defaultPrice: 750 },
+  { roomType: "Kaaba View Executive Suite", capacity: 2, hasKaabaView: true, defaultPrice: 950 },
+  { roomType: "Sharing Bed", capacity: 1, hasKaabaView: false, defaultPrice: 150 },
+] as const;
+
+export const HOTEL_DISTANCE_OPTIONS = [
+  { key: "under-200", label: "Under 200m (Haram Front)" },
+  { key: "200-500", label: "200m - 500m (Walking)" },
+  { key: "500-1000", label: "500m - 1000m" },
+  { key: "above-1000", label: "Above 1000m" },
+  { key: "shuttle", label: "Free Shuttle Service" },
+] as const;
+
+export const HOTEL_DISTANCE_SUGGESTIONS = [
+  "50 Meter",
+  "100 Meter",
+  "200 Meter",
+  "300 Meter",
+  "400 Meter",
+  "500 Meter",
+  "600 Meter",
+  "700 Meter",
+  "800 Meter",
+  "900 Meter",
+  "1000 Meter",
+  "1200 Meter",
+  "24/7 Free Haram Shuttle",
+] as const;
+
+export function getHotelDistanceMeters(distance?: string | null): number {
+  if (!distance) return 99999;
+  if (/shuttle/i.test(distance)) return 99999;
+  const match = distance.match(/(\d+(?:\.\d+)?)/);
+  if (!match) return 99999;
+  const num = parseFloat(match[1]);
+  if (Number.isNaN(num)) return 99999;
+  return /km/i.test(distance) ? Math.round(num * 1000) : Math.round(num);
+}
+
+export function getHotelDistanceBucket(distance?: string | null): string | null {
+  if (!distance) return null;
+  if (/shuttle/i.test(distance)) return "shuttle";
+  const meters = getHotelDistanceMeters(distance);
+  if (meters === 99999) return null;
+  if (meters <= 200) return "under-200";
+  if (meters <= 500) return "200-500";
+  if (meters <= 1000) return "500-1000";
+  return "above-1000";
 }

@@ -395,3 +395,27 @@ model Inquiry {
 
   @@index([clientId])
 }
+
+// ============================================================================
+// 10. CUSTOMER REVIEWS & ADMIN REPLIES
+// ============================================================================
+model ServiceReview {
+  id           String    @id @default(cuid())
+  serviceType  String    // "UMRAH_HOTEL", "UMRAH_TRANSPORT", "UMRAH_ZIYARAT", "UAE_CITY_TOUR", "CAR_RENTAL"
+  itemSlug     String
+  itemName     String
+  customerName String
+  customerRole String?
+  rating       Int       @default(5)
+  comment      String    @db.Text
+  adminReply   String?   @db.Text
+  repliedAt    DateTime?
+  authorToken  String?
+  isApproved   Boolean   @default(true)
+  showOnHome   Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([serviceType, itemSlug])
+  @@index([isApproved, showOnHome, createdAt])
+}

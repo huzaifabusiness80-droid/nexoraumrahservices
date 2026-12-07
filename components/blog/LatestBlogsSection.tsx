@@ -31,7 +31,7 @@ export default async function LatestBlogsSection() {
 
   return (
     <section aria-labelledby="latest-blogs-heading" className="w-full bg-[#f8f9fa] py-16 sm:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1560px] px-4 sm:px-6 lg:px-8">
         <div className="mb-9 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
             <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em] text-[#9b762c]">Travel insights</p>

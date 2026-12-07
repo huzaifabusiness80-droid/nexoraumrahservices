@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FaArrowRight,
   FaCalendarAlt,
@@ -11,27 +11,50 @@ import {
   FaShieldAlt,
   FaUserFriends,
 } from "react-icons/fa";
-import { transportVehicles } from "@/lib/data/transportData";
 
-type TripMode = "one-way" | "round-trip" | "ziyarat";
+export interface TransportRouteRate {
+  id: string;
+  route: string;
+  fromCity: string;
+  toCity: string;
+  priceSar: number;
+}
 
-const transferLocations = [
-  { value: "jeddah-airport", label: "Jeddah Airport (KAIA Terminal 1)", rateName: "Jeddah Airport" },
-  { value: "makkah-hotel", label: "Makkah Hotel", rateName: "Makkah Hotel" },
-  { value: "madinah-hotel", label: "Madinah Hotel", rateName: "Madinah Hotel" },
-  { value: "madinah-airport", label: "Madinah Airport", rateName: "Madinah Airport" },
-  { value: "jeddah-hotel", label: "Jeddah Hotel", rateName: "Jeddah Hotel" },
-  { value: "makkah-station", label: "Makkah Train Station", rateName: "Makkah Train Station" },
-  { value: "madinah-station", label: "Madinah Train Station", rateName: "Madinah Train Station" },
-] as const;
+export interface TransportVehicleItem {
+  id: string;
+  name: string;
+  slug: string;
+  category: string;
+  seats: string;
+  luggage: string;
+  image: string;
+  posterImage: string | null;
+  startingPriceSar: number;
+  description: string;
+  features: string[];
+  routes: TransportRouteRate[];
+}
 
-const ziyaratLocations = [
-  { value: "makkah-hotel", label: "Makkah Hotel / Residence", rateName: "Makkah Hotel" },
-  { value: "makkah-ziyarat", label: "Makkah Ziyarat Tour", rateName: "Makkah Ziyarat" },
-  { value: "madinah-hotel", label: "Madinah Hotel / Residence", rateName: "Madinah Hotel" },
-  { value: "madinah-ziyarat", label: "Madinah Ziyarat Tour", rateName: "Madinah Ziyarat" },
-  { value: "badr-ziyarat", label: "Badr Ziyarat Tour", rateName: "Badr Ziyarat" },
-] as const;
+export type TripMode = "one-way" | "round-trip" | "ziyarat";
+
+interface ParsedRoute {
+  id: string;
+  rawRoute: string;
+  pickup: string;
+  dropoff: string;
+  isZiyarat: boolean;
+  priceSar: number;
+}
+
+interface HeroBookingWidgetProps {
+  vehicles: TransportVehicleItem[];
+  onRouteMatchChange?: (info: {
+    pickup: string;
+    dropoff: string;
+    mode: TripMode;
+    vehicleId: string;
+  }) => void;
+}
 
 const timeOptions = [
   "12:00",
@@ -60,39 +83,83 @@ function getLocalDate(daysFromToday = 0) {
   return new Date(date.getTime() - timezoneOffset).toISOString().slice(0, 10);
 }
 
-function normalizeRoute(value: string) {
+export function normalizeLocationName(value: string) {
   return value
+    .trim()
+    .replace(/\b(Madina|Medina|Medinah)\b/gi, "Madinah")
+    .replace(/\bMecca\b/gi, "Makkah")
+    .replace(/\bvia\b/gi, "via")
+    .replace(/\s+/g, " ");
+}
+
+export function normalizeCompareKey(value: string) {
+  return normalizeLocationName(value)
     .toLowerCase()
-    .replace(/\b(madina|madinah|medinah|medina)\b/g, "madinah")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
 
-function findRoutePrice(vehicleId: string, pickup: string, dropoff: string) {
-  const vehicle = transportVehicles.find((item) => item.id === vehicleId);
-  const pickupLocation = [...transferLocations, ...ziyaratLocations].find((item) => item.value === pickup);
-  const dropoffLocation = [...transferLocations, ...ziyaratLocations].find((item) => item.value === dropoff);
-  if (!vehicle || !pickupLocation || !dropoffLocation) return null;
+export function parseTransportRoute(rate: TransportRouteRate): ParsedRoute {
+  const raw = rate.route.trim();
+  const isZiyarat = /ziyarat/i.test(raw);
+  const separatorMatch = raw.match(/\s*(?:->|→|-|\bto\b)\s*/i);
 
-  const isZiyarat = dropoff.includes("ziyarat");
-  const normalizedPickup = normalizeRoute(pickupLocation.rateName);
-  const normalizedDropoff = normalizeRoute(dropoffLocation.rateName);
-  const rate = vehicle.rateList.find((item) => {
-    const route = normalizeRoute(item.route);
-    if (isZiyarat) {
-      return route.includes("ziyarat") && route.includes(normalizedDropoff.replace(" ziyarat", "").replace(" tour", ""));
-    }
-    return route.includes(normalizedPickup) && route.includes(normalizedDropoff);
-  });
+  if (separatorMatch && separatorMatch.index !== undefined) {
+    const left = normalizeLocationName(raw.slice(0, separatorMatch.index));
+    const right = normalizeLocationName(
+      raw.slice(separatorMatch.index + separatorMatch[0].length)
+    );
+    return {
+      id: rate.id,
+      rawRoute: raw,
+      pickup: left || normalizeLocationName(rate.fromCity || "Makkah"),
+      dropoff: right || normalizeLocationName(rate.toCity || "Madinah"),
+      isZiyarat,
+      priceSar: rate.priceSar,
+    };
+  }
 
-  return rate?.priceSar ?? null;
+  // Single-phrase route (e.g. "Madinah Ziyarat with Wadi Jin")
+  const cityBase = normalizeLocationName(rate.fromCity || "Makkah");
+  return {
+    id: rate.id,
+    rawRoute: raw,
+    pickup: `${cityBase} Hotel`,
+    dropoff: normalizeLocationName(raw),
+    isZiyarat: true,
+    priceSar: rate.priceSar,
+  };
 }
 
-export default function HeroBookingWidget() {
+export function findMatchingVehicleRoute(
+  vehicle: TransportVehicleItem | undefined,
+  pickup: string,
+  dropoff: string
+): TransportRouteRate | null {
+  if (!vehicle || !pickup || !dropoff) return null;
+  const pickupKey = normalizeCompareKey(pickup);
+  const dropoffKey = normalizeCompareKey(dropoff);
+
+  for (const rate of vehicle.routes) {
+    const parsed = parseTransportRoute(rate);
+    if (
+      normalizeCompareKey(parsed.pickup) === pickupKey &&
+      normalizeCompareKey(parsed.dropoff) === dropoffKey
+    ) {
+      return rate;
+    }
+  }
+  return null;
+}
+
+export default function HeroBookingWidget({
+  vehicles,
+  onRouteMatchChange,
+}: HeroBookingWidgetProps) {
   const [mode, setMode] = useState<TripMode>("one-way");
-  const [pickup, setPickup] = useState("jeddah-airport");
-  const [dropoff, setDropoff] = useState("makkah-hotel");
-  const [vehicleId, setVehicleId] = useState("gmc-yukon");
+  const [pickup, setPickup] = useState("");
+  const [dropoff, setDropoff] = useState("");
+  const [vehicleId, setVehicleId] = useState("");
   const [pickupTime, setPickupTime] = useState("12:00");
   const pickupDateRef = useRef<HTMLInputElement>(null);
   const returnDateRef = useRef<HTMLInputElement>(null);
@@ -108,42 +175,147 @@ export default function HeroBookingWidget() {
     }
   }, []);
 
-  const locations = mode === "ziyarat" ? ziyaratLocations : transferLocations;
-  const selectedVehicle = transportVehicles.find((vehicle) => vehicle.id === vehicleId) ?? transportVehicles[0];
-  const exactPrice = mode === "round-trip" ? null : findRoutePrice(vehicleId, pickup, dropoff);
-  const pickupLabel = locations.find((location) => location.value === pickup)?.label ?? pickup;
-  const dropoffLabel = locations.find((location) => location.value === dropoff)?.label ?? dropoff;
+  // Initialize selected vehicle
+  useEffect(() => {
+    if (!vehicles.length) return;
+    if (!vehicleId || !vehicles.some((v) => v.id === vehicleId)) {
+      setVehicleId(vehicles[0].id);
+    }
+  }, [vehicles, vehicleId]);
+
+  const selectedVehicle =
+    vehicles.find((vehicle) => vehicle.id === vehicleId) ?? vehicles[0];
+
+  // Parse routes ONLY from the selected vehicle so every pickup/dropoff pair has a real price
+  const vehicleParsedRoutes = useMemo(() => {
+    if (!selectedVehicle) return [];
+    return selectedVehicle.routes
+      .map(parseTransportRoute)
+      .filter((r) => (mode === "ziyarat" ? r.isZiyarat : !r.isZiyarat));
+  }, [selectedVehicle, mode]);
+
+  // Unique Pickup options for the selected vehicle & mode
+  const pickupOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    vehicleParsedRoutes.forEach((r) => {
+      const key = normalizeCompareKey(r.pickup);
+      if (!map.has(key)) map.set(key, r.pickup);
+    });
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+  }, [vehicleParsedRoutes]);
+
+  // Ensure pickup is valid for current options
+  const activePickup = useMemo(() => {
+    if (pickup && pickupOptions.some((p) => normalizeCompareKey(p) === normalizeCompareKey(pickup))) {
+      return pickupOptions.find((p) => normalizeCompareKey(p) === normalizeCompareKey(pickup))!;
+    }
+    return (
+      pickupOptions.find((p) => p.toLowerCase().includes("jeddah airport")) ||
+      pickupOptions[0] ||
+      ""
+    );
+  }, [pickup, pickupOptions]);
+
+  // Drop-off options that actually have a priced route from activePickup
+  const dropoffOptions = useMemo(() => {
+    const activePickupKey = normalizeCompareKey(activePickup);
+    const map = new Map<string, string>();
+    vehicleParsedRoutes.forEach((r) => {
+      if (normalizeCompareKey(r.pickup) === activePickupKey) {
+        const key = normalizeCompareKey(r.dropoff);
+        if (!map.has(key)) map.set(key, r.dropoff);
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+  }, [vehicleParsedRoutes, activePickup]);
+
+  // Ensure dropoff is valid for activePickup
+  const activeDropoff = useMemo(() => {
+    if (dropoff && dropoffOptions.some((d) => normalizeCompareKey(d) === normalizeCompareKey(dropoff))) {
+      return dropoffOptions.find((d) => normalizeCompareKey(d) === normalizeCompareKey(dropoff))!;
+    }
+    return (
+      dropoffOptions.find((d) => d.toLowerCase().includes("makkah hotel")) ||
+      dropoffOptions[0] ||
+      ""
+    );
+  }, [dropoff, dropoffOptions]);
+
+  // Sync state when auto-resolved
+  useEffect(() => {
+    if (activePickup && activePickup !== pickup) setPickup(activePickup);
+  }, [activePickup, pickup]);
+
+  useEffect(() => {
+    if (activeDropoff && activeDropoff !== dropoff) setDropoff(activeDropoff);
+  }, [activeDropoff, dropoff]);
+
+  // Notify parent when route/vehicle selection changes
+  useEffect(() => {
+    if (onRouteMatchChange && activePickup && activeDropoff) {
+      onRouteMatchChange({
+        pickup: activePickup,
+        dropoff: activeDropoff,
+        mode,
+        vehicleId: selectedVehicle?.id || "",
+      });
+    }
+  }, [activePickup, activeDropoff, mode, selectedVehicle, onRouteMatchChange]);
+
+  const outboundRate = useMemo(() => {
+    return findMatchingVehicleRoute(selectedVehicle, activePickup, activeDropoff);
+  }, [selectedVehicle, activePickup, activeDropoff]);
+
+  const returnRate = useMemo(() => {
+    if (mode !== "round-trip") return null;
+    return findMatchingVehicleRoute(selectedVehicle, activeDropoff, activePickup);
+  }, [mode, selectedVehicle, activePickup, activeDropoff]);
+
+  const exactPrice = useMemo(() => {
+    if (!outboundRate) return null;
+    if (mode === "round-trip") {
+      return outboundRate.priceSar + (returnRate ? returnRate.priceSar : outboundRate.priceSar);
+    }
+    return outboundRate.priceSar;
+  }, [outboundRate, returnRate, mode]);
+
+  const canSwap = useMemo(() => {
+    if (mode === "ziyarat" || !activePickup || !activeDropoff) return false;
+    return Boolean(findMatchingVehicleRoute(selectedVehicle, activeDropoff, activePickup));
+  }, [mode, selectedVehicle, activePickup, activeDropoff]);
+
   const whatsappUrl = "https://wa.me/447882749006";
 
   function changeMode(nextMode: TripMode) {
     setMode(nextMode);
-    if (nextMode === "ziyarat") {
-      setPickup("makkah-hotel");
-      setDropoff("makkah-ziyarat");
-    } else {
-      setPickup("jeddah-airport");
-      setDropoff("makkah-hotel");
-    }
+    setPickup("");
+    setDropoff("");
   }
 
   function swapLocations() {
-    setPickup(dropoff);
-    setDropoff(pickup);
+    if (!canSwap) return;
+    const prevPickup = activePickup;
+    const prevDropoff = activeDropoff;
+    setPickup(prevDropoff);
+    setDropoff(prevPickup);
   }
 
   function openWhatsApp(event: React.MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
+    if (!selectedVehicle) return;
     const pickupDate = pickupDateRef.current?.value || getLocalDate(1);
     const returnDate = returnDateRef.current?.value || getLocalDate(2);
     const whatsappMessage = [
       `Salam Nexora Journeys, I would like to book a ${mode === "one-way" ? "one-way transfer" : mode === "round-trip" ? "round trip" : "Ziyarat tour"}.`,
-      `Pickup: ${pickupLabel}`,
-      `Drop-off: ${dropoffLabel}`,
+      `Pickup: ${activePickup}`,
+      `Drop-off: ${activeDropoff}`,
       `Pickup date: ${pickupDate}`,
       ...(mode === "round-trip" ? [`Return date: ${returnDate}`] : []),
       `Pickup time: ${pickupTime}`,
       `Vehicle: ${selectedVehicle.name} (${selectedVehicle.seats})`,
-      exactPrice !== null ? `Route fare: ${exactPrice} SAR` : "Please confirm the fare for this route.",
+      exactPrice !== null
+        ? `Route fare: SAR ${exactPrice}`
+        : "Please confirm the fare for this route.",
     ].join("\n");
 
     window.open(
@@ -156,8 +328,10 @@ export default function HeroBookingWidget() {
   const fieldClassName =
     "mt-2 h-11 w-full min-w-0 appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-800 outline-none transition focus:border-[#0d4c3b] focus:ring-2 focus:ring-[#0d4c3b]/10";
 
+  if (!vehicles.length) return null;
+
   return (
-    <div className="w-full rounded-[24px] border border-white/80 bg-white p-4 text-slate-900 shadow-[0_24px_70px_rgba(0,0,0,0.2)] sm:p-5">
+    <div className="w-full rounded-[24px] border border-zinc-200 bg-white p-4 text-slate-900 shadow-[0_14px_45px_rgba(0,0,0,0.08)] sm:p-6">
       <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-[#d7e3df] bg-[#f3f7f5] p-1">
           {([
@@ -170,7 +344,7 @@ export default function HeroBookingWidget() {
               type="button"
               onClick={() => changeMode(value)}
               aria-pressed={mode === value}
-              className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${
+              className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer sm:px-4 sm:text-sm ${
                 mode === value
                   ? "bg-[#0d4c3b] text-white shadow-sm"
                   : "text-slate-600 hover:bg-white hover:text-[#0d4c3b]"
@@ -184,7 +358,7 @@ export default function HeroBookingWidget() {
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-slate-600 sm:justify-end">
           <span className="inline-flex items-center gap-1.5">
             <FaCheckCircle aria-hidden="true" className="text-[#0d7357]" />
-            Fuel, tolls & airport parking included
+            Fuel, tolls &amp; airport parking included
           </span>
           <span className="inline-flex items-center gap-1.5">
             <FaShieldAlt aria-hidden="true" className="text-[#c5901d]" />
@@ -200,14 +374,16 @@ export default function HeroBookingWidget() {
             Pickup Location
           </span>
           <select
-            value={pickup}
-            onChange={(event) => setPickup(event.target.value)}
+            value={activePickup}
+            onChange={(event) => {
+              setPickup(event.target.value);
+            }}
             className={fieldClassName}
             aria-label="Pickup location"
           >
-            {locations.map((location) => (
-              <option key={location.value} value={location.value} disabled={location.value === dropoff}>
-                {location.label}
+            {pickupOptions.map((loc) => (
+              <option key={loc} value={loc}>
+                {loc}
               </option>
             ))}
           </select>
@@ -216,8 +392,10 @@ export default function HeroBookingWidget() {
         <button
           type="button"
           onClick={swapLocations}
+          disabled={!canSwap}
           aria-label="Swap pickup and drop-off locations"
-          className="mt-7 hidden h-10 w-10 items-center justify-center self-start rounded-full text-sm text-[#0d4c3b] transition hover:bg-[#eff5f2] md:flex"
+          title={canSwap ? "Swap pickup and drop-off" : "Reverse route not available"}
+          className="mt-7 hidden h-10 w-10 items-center justify-center self-start rounded-full text-sm text-[#0d4c3b] transition hover:bg-[#eff5f2] disabled:opacity-35 md:flex cursor-pointer"
         >
           <FaExchangeAlt aria-hidden="true" />
           <span className="sr-only">Swap</span>
@@ -229,14 +407,14 @@ export default function HeroBookingWidget() {
             Drop-off Location
           </span>
           <select
-            value={dropoff}
+            value={activeDropoff}
             onChange={(event) => setDropoff(event.target.value)}
             className={fieldClassName}
             aria-label="Drop-off location"
           >
-            {locations.map((location) => (
-              <option key={location.value} value={location.value} disabled={location.value === pickup}>
-                {location.label}
+            {dropoffOptions.map((loc) => (
+              <option key={loc} value={loc}>
+                {loc}
               </option>
             ))}
           </select>
@@ -245,17 +423,17 @@ export default function HeroBookingWidget() {
         <label className="block min-w-0 text-xs font-semibold text-[#163c34] md:col-span-3 lg:col-span-1">
           <span className="inline-flex items-center gap-2">
             <FaUserFriends aria-hidden="true" className="text-[#d59b27]" />
-            Group & Vehicle
+            Group &amp; Vehicle
           </span>
           <select
-            value={vehicleId}
+            value={selectedVehicle?.id || ""}
             onChange={(event) => setVehicleId(event.target.value)}
             className={fieldClassName}
             aria-label="Group and vehicle"
           >
-            {transportVehicles.map((vehicle) => (
+            {vehicles.map((vehicle) => (
               <option key={vehicle.id} value={vehicle.id}>
-                {vehicle.seats} ({vehicle.name})
+                {vehicle.name} — {vehicle.seats}
               </option>
             ))}
           </select>
@@ -309,10 +487,12 @@ export default function HeroBookingWidget() {
         <div className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-[#f5f8f6] p-3.5 sm:col-span-2 sm:flex-row sm:items-center lg:col-span-1">
           <div className="min-w-0">
             <p className="truncate text-[11px] text-slate-500">
-              {exactPrice !== null ? `${pickupLabel} → ${dropoffLabel}` : "Final fare confirmed for your route"}
+              {activePickup} {mode === "round-trip" ? "⇄" : "→"} {activeDropoff}
             </p>
             <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#0d4c3b]">
-              {exactPrice !== null ? `SAR ${exactPrice.toLocaleString()}` : "Request a quote"}
+              {exactPrice !== null
+                ? `SAR ${exactPrice.toLocaleString()}`
+                : "Select route"}
             </p>
           </div>
           <a
@@ -343,22 +523,24 @@ export default function HeroBookingWidget() {
         </label>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 text-[11px] sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-slate-500">
-          Selected vehicle: <span className="font-semibold text-slate-800">{selectedVehicle.name}</span>
-          <span> ({selectedVehicle.seats}, {selectedVehicle.luggage})</span>
-        </p>
-        <p className="text-slate-700">
-          Need a multi-city itinerary or instant voucher form?{" "}
-          <a
-            href="/services/umrah-transport"
-            className="font-semibold text-[#0d4c3b] underline decoration-[#0d4c3b]/40 underline-offset-2 transition hover:text-[#c28d18]"
-          >
-            Open full booking page <FaArrowRight aria-hidden="true" className="ml-1 inline text-[9px]" />
-          </a>
-        </p>
-      </div>
-
+      {selectedVehicle && (
+        <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 text-[11px] sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-slate-500">
+            Selected vehicle:{" "}
+            <span className="font-semibold text-slate-800">{selectedVehicle.name}</span>
+            <span>
+              {" "}
+              ({selectedVehicle.seats}, {selectedVehicle.luggage})
+            </span>
+          </p>
+          <p className="text-slate-600">
+            Showing live route rates from our fleet below —{" "}
+            <span className="font-semibold text-[#0d4c3b]">
+              Starting from SAR {selectedVehicle.startingPriceSar.toLocaleString()}
+            </span>
+          </p>
+        </div>
+      )}
     </div>
   );
 }

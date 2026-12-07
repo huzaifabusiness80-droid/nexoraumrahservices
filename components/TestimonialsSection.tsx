@@ -13,7 +13,7 @@ export default function TestimonialsSection() {
 
   return (
     <section className="w-full bg-white py-14 sm:py-20 lg:py-24 font-sans border-t border-zinc-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Part: Title on Left, 2 Testimonial Cards on Right */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center mb-14 sm:mb-20 lg:mb-28">
           {/* Left Column: Heading and Rating */}

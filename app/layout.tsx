@@ -7,7 +7,7 @@ import "./globals.css";
 
 const poppins = Poppins({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600"],
   variable: "--font-poppins",
   display: "swap",
 });
@@ -133,7 +133,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSchema) }}
         />
       </head>
-      <body className="min-h-full flex flex-col font-sans bg-white text-zinc-900 selection:bg-black selection:text-white">
+      <body className={`${poppins.className} min-h-full flex flex-col font-sans font-normal bg-white text-zinc-900 selection:bg-black selection:text-white`}>
         <LanguageProvider>
           {children}
           <AIChatbot />

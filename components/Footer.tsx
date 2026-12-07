@@ -10,7 +10,7 @@ export default function Footer() {
     <>
       {/* 1. Official Brand Divisions Strip (Clean Luxury White Bar) */}
       <section className="w-full bg-white border-t border-b border-zinc-200 py-10 sm:py-12 font-sans">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8">
           
           {/* Subtle Section Title */}
           <div className="flex items-center justify-center gap-3 sm:gap-4 mb-6 sm:mb-8">
@@ -73,7 +73,7 @@ export default function Footer() {
 
       {/* 2. Main Executive Dark Footer */}
       <footer className="w-full bg-[#0d1017] text-white pt-16 sm:pt-20 pb-12 font-sans">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8">
           
           {/* Main 4-Column Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-14 border-b border-zinc-800">

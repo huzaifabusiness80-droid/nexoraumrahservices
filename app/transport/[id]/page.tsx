@@ -5,6 +5,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ServiceImageGallery from "@/components/ServiceImageGallery";
+import ServiceReviewsSection from "@/components/ServiceReviewsSection";
 import BookServiceModal from "@/components/BookServiceModal";
 import prisma from "@/lib/prisma";
 import { transportVehicles } from "@/lib/data/transportData";
@@ -118,7 +119,7 @@ export default async function TransportDetailPage({ params }: Props) {
 
       {/* Breadcrumb Bar */}
       <div className="bg-zinc-100 border-b border-zinc-200 py-3">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-xs text-zinc-600 flex items-center gap-2">
+        <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-xs text-zinc-600 flex items-center gap-2">
           <Link href="/" className="hover:text-black">Home</Link>
           <span>/</span>
           <Link href="/services/umrah-transport" className="hover:text-black">Umrah Transport</Link>
@@ -127,27 +128,22 @@ export default async function TransportDetailPage({ params }: Props) {
         </div>
       </div>
 
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+      <main className="flex-1 max-w-[1560px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
         {/* Top Header Card */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-12">
           {/* Left: Vehicle Image & Specs */}
           <div className="lg:col-span-7 bg-white border border-zinc-200 shadow-sm overflow-hidden">
-            <div className="relative w-full h-80 sm:h-96 bg-zinc-950">
-              <Image
-                src={car.image}
-                alt={car.name}
-                fill
-                sizes="100vw"
-                priority
-                className="object-cover object-center"
-              />
-              <div className="absolute top-4 left-4">
+            <ServiceImageGallery
+              mainImage={car.image}
+              images={galleryImages}
+              alt={car.name}
+              heroHeightClass="h-[380px] sm:h-[520px] lg:h-[600px]"
+              topLeftOverlay={
                 <span className="px-3 py-1 bg-[#c5a059] text-black text-xs font-bold uppercase tracking-wider">
                   {car.category}
                 </span>
-              </div>
-            </div>
-            <ServiceImageGallery images={galleryImages} alt={car.name} />
+              }
+            />
 
             {/* Quick Specs Bar */}
             <div className="p-6 border-t border-zinc-200">
@@ -318,6 +314,12 @@ export default async function TransportDetailPage({ params }: Props) {
             </div>
           </div>
         </div>
+
+        <ServiceReviewsSection
+          serviceType="UMRAH_TRANSPORT"
+          itemSlug={car.id}
+          itemName={car.name}
+        />
       </main>
 
       <Footer />

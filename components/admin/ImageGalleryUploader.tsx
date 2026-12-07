@@ -68,10 +68,15 @@ export default function ImageGalleryUploader({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-xs text-zinc-500">
-          Add up to {maxImages} supporting photos. {value.length}/{maxImages} uploaded.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <p className="text-xs text-zinc-500">
+            Add up to {maxImages} supporting photos. {value.length}/{maxImages} uploaded.
+          </p>
+          <p className="text-[11px] font-semibold text-red-600 mt-0.5">
+            Recommended Size: 1200 × 800 px (3:2 Landscape, max 2MB each) for best gallery display
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}

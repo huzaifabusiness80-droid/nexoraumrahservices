@@ -35,7 +35,7 @@ export default function UmrahTransportPage() {
             priority
           />
         </div>
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <span className="inline-block px-3 py-1 bg-[#c5a059] text-black text-[11px] font-bold uppercase tracking-widest mb-3">
             Official 2024 - 2025 Fleet
           </span>
@@ -50,7 +50,7 @@ export default function UmrahTransportPage() {
 
       {/* 2. Vehicle Fleet with Filtering */}
       <main className="flex-1 w-full">
-        <div className="max-w-7xl mx-auto w-full px-0 sm:px-0 lg:px-0">
+        <div className="max-w-[1560px] mx-auto w-full px-0 sm:px-0 lg:px-0">
           <div className="text-center py-10 sm:py-12 px-4">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 tracking-wider uppercase">
               Select Your Preferred VIP Vehicle

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import EcommerceCardImage from "@/components/EcommerceCardImage";
 import Image from "next/image";
 import Link from "next/link";
 import { FaCheck, FaClock, FaArrowRight, FaSpinner, FaWhatsapp } from "react-icons/fa";
@@ -62,7 +63,7 @@ export default function UaeDesertSafariPage() {
             priority
           />
         </div>
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <span className="inline-block px-3 py-1 bg-[#c5a059] text-black text-[11px] font-bold uppercase tracking-widest mb-3">
             Authentic Arabian Desert Adventures
           </span>
@@ -92,7 +93,7 @@ export default function UaeDesertSafariPage() {
           </div>
         </div>
       ) : (
-        <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <main className="flex-1 max-w-[1560px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="text-center max-w-3xl mx-auto mb-12">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 uppercase tracking-tight">
               Select Your Desert Safari Package
@@ -113,26 +114,26 @@ export default function UaeDesertSafariPage() {
               return (
                 <div
                   key={pkg.id}
-                  className="bg-white border border-zinc-200 hover:border-[#c5a059] shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden"
+                  className="bg-white border border-zinc-200 hover:border-[#c5a059] rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
                 >
                   <div>
-                    <div className="relative w-full h-60 bg-zinc-900">
-                      <Image
-                        src={pkg.image}
-                        alt={pkg.title}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                        className="object-cover object-center"
-                      />
-                      <div className="absolute top-4 left-4">
+                    <EcommerceCardImage
+                      src={pkg.image}
+                      gallery={(pkg as any).gallery}
+                      alt={pkg.title}
+                      href={`/tours/${pkg.slug}`}
+                      className="w-full h-80"
+                      sizes="(max-width: 768px) 100vw, 480px"
+                    >
+                      <div className="absolute top-4 left-4 z-10">
                         <span className="px-3 py-1 bg-[#c5a059] text-black text-[11px] font-black uppercase tracking-wider">
                           {pkg.packageType}
                         </span>
                       </div>
-                      <div className="absolute bottom-4 right-4 bg-black/85 text-white px-3.5 py-1.5 font-extrabold text-sm uppercase backdrop-blur-sm border border-white/10">
+                      <div className="absolute bottom-4 left-4 bg-black/85 text-white px-3.5 py-1.5 font-extrabold text-sm uppercase backdrop-blur-sm border border-white/10 z-10">
                         {pkg.priceAed} AED <span className="text-[10px] text-zinc-400 font-normal">/ Package</span>
                       </div>
-                    </div>
+                    </EcommerceCardImage>
 
                     <div className="p-6">
                       <span className="text-[11px] font-bold text-zinc-500 flex items-center gap-1.5 mb-2 uppercase tracking-wider">

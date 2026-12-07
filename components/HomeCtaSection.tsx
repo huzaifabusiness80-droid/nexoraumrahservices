@@ -22,7 +22,7 @@ export default function HomeCtaSection() {
       </div>
 
       {/* Content Container */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
           
           {/* Left: Simple Clean Heading & Description with proper spacing */}

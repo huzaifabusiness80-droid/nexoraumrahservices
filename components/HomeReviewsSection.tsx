@@ -1,14 +1,18 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { FaStar } from "react-icons/fa";
+import { FaStar, FaUserCircle, FaReply } from "react-icons/fa";
 
 interface ReviewItem {
-  id: number;
+  id: string | number;
   name: string;
   role: string;
-  avatar: string;
+  avatar?: string;
+  rating?: number;
   text: string;
+  itemName?: string;
+  adminReply?: string | null;
 }
 
 const reviews: ReviewItem[] = [
@@ -85,9 +89,34 @@ const reviews: ReviewItem[] = [
 ];
 
 export default function HomeReviewsSection() {
+  const [liveReviews, setLiveReviews] = useState<ReviewItem[]>([]);
+
+  useEffect(() => {
+    fetch("/api/reviews?home=true")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.reviews)) {
+          setLiveReviews(
+            data.reviews.map((r: any) => ({
+              id: r.id,
+              name: r.customerName,
+              role: r.customerRole || r.itemName,
+              rating: r.rating || 5,
+              text: r.comment,
+              itemName: r.itemName,
+              adminReply: r.adminReply,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const combinedReviews = [...liveReviews, ...reviews];
+
   return (
     <section className="w-full bg-white text-zinc-900 py-16 sm:py-20 border-b border-zinc-200 overflow-hidden font-sans">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-10 sm:mb-12">
+      <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 mb-10 sm:mb-12">
         {/* Section Heading */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -108,34 +137,54 @@ export default function HomeReviewsSection() {
       {/* Exactly 1 Single Line Continuous Animated Marquee */}
       <div className="relative w-full overflow-hidden py-2">
         <div className="animate-marquee-left flex gap-6 sm:gap-8">
-          {/* Duplicate 10 reviews for seamless infinite looping */}
-          {[...reviews, ...reviews].map((rev, idx) => (
+          {/* Duplicate reviews for seamless infinite looping */}
+          {[...combinedReviews, ...combinedReviews].map((rev, idx) => (
             <div
-              key={`rev-${idx}`}
-              className="w-[320px] sm:w-[380px] shrink-0 bg-[#f9fafb] rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:shadow-md group"
+              key={`rev-${rev.id}-${idx}`}
+              className="w-[290px] sm:w-[380px] shrink-0 bg-[#f9fafb] rounded-2xl p-5 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:shadow-md group"
             >
               <div>
-                {/* 5 Golden Stars at the Top */}
-                <div className="flex items-center gap-1 text-[#f59e0b] text-sm mb-4">
-                  {[...Array(5)].map((_, i) => (
-                    <FaStar key={i} />
-                  ))}
+                {/* Golden Stars at the Top */}
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-1 text-[#f59e0b] text-sm">
+                    {[...Array(rev.rating || 5)].map((_, i) => (
+                      <FaStar key={i} />
+                    ))}
+                  </div>
+                  {rev.itemName && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#9b762c] bg-[#faf6ed] px-2 py-0.5 rounded truncate max-w-[160px]">
+                      {rev.itemName}
+                    </span>
+                  )}
                 </div>
 
                 {/* Review Text with Quotation Marks */}
-                <p className="text-xs sm:text-sm text-zinc-800 font-medium leading-relaxed mb-6">
+                <p className="text-xs sm:text-sm text-zinc-800 font-medium leading-relaxed mb-4">
                   &ldquo;{rev.text}&rdquo;
                 </p>
+
+                {rev.adminReply && (
+                  <div className="mb-4 bg-white border-l-2 border-[#c5a059] p-2.5 rounded-r text-[11px] text-zinc-700">
+                    <span className="font-bold text-[#866526] inline-flex items-center gap-1 mr-1">
+                      <FaReply className="text-[9px]" /> Reply:
+                    </span>
+                    {rev.adminReply}
+                  </div>
+                )}
               </div>
 
               {/* Author Row: Small Round Avatar + Name & Subtitle */}
               <div className="flex items-center gap-3 pt-2">
-                <img
-                  src={rev.avatar}
-                  alt={rev.name}
-                  className="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-zinc-200"
-                  loading="lazy"
-                />
+                {rev.avatar ? (
+                  <img
+                    src={rev.avatar}
+                    alt={rev.name}
+                    className="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-zinc-200"
+                    loading="lazy"
+                  />
+                ) : (
+                  <FaUserCircle className="w-10 h-10 text-zinc-300 shrink-0" />
+                )}
                 <div className="min-w-0">
                   <h4 className="text-xs sm:text-sm font-bold text-zinc-900 truncate">
                     {rev.name}

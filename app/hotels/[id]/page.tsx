@@ -5,6 +5,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ServiceImageGallery from "@/components/ServiceImageGallery";
+import ServiceReviewsSection from "@/components/ServiceReviewsSection";
 import BookServiceModal from "@/components/BookServiceModal";
 import prisma from "@/lib/prisma";
 import { allHotels } from "@/lib/data/hotelData";
@@ -337,7 +338,7 @@ export default async function HotelDetailPage({ params, searchParams }: Props) {
 
       {/* Breadcrumb Bar */}
       <div className="bg-zinc-100 border-b border-zinc-200 py-3">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-xs text-zinc-600 flex items-center gap-2">
+        <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-xs text-zinc-600 flex items-center gap-2">
           <Link href="/" className="hover:text-black">Home</Link>
           <span>/</span>
           <Link href="/services/umrah-hotels" className="hover:text-black">Umrah Hotels</Link>
@@ -348,22 +349,17 @@ export default async function HotelDetailPage({ params, searchParams }: Props) {
         </div>
       </div>
 
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+      <main className="flex-1 max-w-[1560px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
         {/* Top Header Card */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-12">
           {/* Left: Hotel Main Media & Quick Specs */}
           <div className="lg:col-span-7 bg-white border border-zinc-200 shadow-sm overflow-hidden rounded-xl">
-            <div className="relative w-full h-80 sm:h-96 bg-zinc-900">
-              <Image
-                src={hotel.image}
-                alt={hotel.name}
-                fill
-                sizes="100vw"
-                priority
-                className="object-cover object-center"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-              <div className="absolute top-4 left-4">
+            <ServiceImageGallery
+              mainImage={hotel.image}
+              images={galleryImages}
+              alt={hotel.name}
+              heroHeightClass="h-[380px] sm:h-[520px] lg:h-[600px]"
+              topLeftOverlay={
                 <span
                   className={`px-3 py-1 text-xs font-bold uppercase tracking-wider rounded ${
                     hotel.city === "makkah" ? "bg-[#c5a059] text-black" : "bg-emerald-600 text-white"
@@ -371,20 +367,21 @@ export default async function HotelDetailPage({ params, searchParams }: Props) {
                 >
                   {cityName} Hotel
                 </span>
-              </div>
-              <div className="absolute bottom-6 left-6 right-6 text-white">
-                <h1 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight">
-                  {hotel.name}
-                </h1>
-                <p className="text-xs sm:text-sm text-zinc-300 flex items-center gap-2 mt-1">
-                  <FaMapMarkerAlt className="text-[#c5a059]" />
-                  <span>{hotel.location}</span>
-                  <span>•</span>
-                  <span>{hotel.distance === "Shuttle" ? "Free 24/7 Shuttle to Haram" : `${hotel.distance} Walking Distance`}</span>
-                </p>
-              </div>
-            </div>
-            <ServiceImageGallery images={galleryImages} alt={hotel.name} />
+              }
+              bottomOverlay={
+                <>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight">
+                    {hotel.name}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-zinc-300 flex items-center gap-2 mt-1">
+                    <FaMapMarkerAlt className="text-[#c5a059]" />
+                    <span>{hotel.location}</span>
+                    <span>•</span>
+                    <span>{hotel.distance === "Shuttle" ? "Free 24/7 Shuttle to Haram" : `${hotel.distance} Walking Distance`}</span>
+                  </p>
+                </>
+              }
+            />
 
             {/* Quick Specs Bar */}
             <div className="p-6 border-t border-zinc-200">
@@ -607,6 +604,12 @@ export default async function HotelDetailPage({ params, searchParams }: Props) {
             ))}
           </div>
         </section>
+
+        <ServiceReviewsSection
+          serviceType="UMRAH_HOTEL"
+          itemSlug={hotel.id}
+          itemName={hotel.name}
+        />
       </main>
 
       <Footer />

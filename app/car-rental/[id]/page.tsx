@@ -5,6 +5,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ServiceImageGallery from "@/components/ServiceImageGallery";
+import ServiceReviewsSection from "@/components/ServiceReviewsSection";
 import BookServiceModal from "@/components/BookServiceModal";
 import prisma from "@/lib/prisma";
 import {
@@ -99,7 +100,7 @@ export default async function CarRentalDetailPage({ params }: Props) {
 
       {/* Breadcrumb Navigation */}
       <nav className="bg-white border-b border-gray-200 py-3">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-xs text-gray-500 flex items-center gap-2">
+        <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-xs text-gray-500 flex items-center gap-2">
           <Link href="/" className="hover:text-gray-900 transition-colors">
             Home
           </Link>
@@ -113,7 +114,7 @@ export default async function CarRentalDetailPage({ params }: Props) {
       </nav>
 
       {/* Main Vehicle Details Section */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <main className="flex-1 max-w-[1560px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Title Header Row */}
         <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-8 border-b border-gray-200 gap-4">
           <div>
@@ -169,21 +170,18 @@ export default async function CarRentalDetailPage({ params }: Props) {
           <div className="lg:col-span-8 space-y-8">
             {/* Image Card */}
             <div className="bg-white border border-gray-200/90 rounded-xl overflow-hidden shadow-2xs">
-              <div className="relative w-full h-72 sm:h-96 md:h-[420px] bg-zinc-950">
-                <Image
-                  src={car.image || "/images/fleet/toyota-camry.jpg"}
-                  alt={car.name}
-                  fill
-                  priority
-                  className="object-cover object-center"
-                  sizes="(max-width: 1024px) 100vw, 800px"
-                />
-                <div className="absolute top-4 left-4 bg-slate-900/85 backdrop-blur-xs text-white text-xs font-semibold px-3 py-1.5 rounded flex items-center gap-2">
-                  <FaShieldAlt className="text-[#c5a059]" />
-                  <span>Comprehensive Insurance</span>
-                </div>
-              </div>
-              <ServiceImageGallery images={galleryImages} alt={car.name} />
+              <ServiceImageGallery
+                mainImage={car.image || "/images/fleet/toyota-camry.jpg"}
+                images={galleryImages}
+                alt={car.name}
+                heroHeightClass="h-[380px] sm:h-[520px] lg:h-[600px]"
+                topLeftOverlay={
+                  <div className="bg-slate-900/85 backdrop-blur-xs text-white text-xs font-semibold px-3 py-1.5 rounded flex items-center gap-2">
+                    <FaShieldAlt className="text-[#c5a059]" />
+                    <span>Comprehensive Insurance</span>
+                  </div>
+                }
+              />
 
               {/* Core Specifications Bar (100% from Backend DB) */}
               <div className="p-5 sm:p-6 bg-white border-t border-gray-100">
@@ -393,6 +391,12 @@ export default async function CarRentalDetailPage({ params }: Props) {
             </div>
           </div>
         </div>
+
+        <ServiceReviewsSection
+          serviceType="CAR_RENTAL"
+          itemSlug={car.slug}
+          itemName={car.name}
+        />
       </main>
 
       <Footer />

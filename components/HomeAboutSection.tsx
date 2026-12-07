@@ -8,7 +8,7 @@ import { FaArrowRight } from "react-icons/fa";
 export default function HomeAboutSection() {
   return (
     <section className="w-full bg-white text-zinc-900 py-16 sm:py-20 lg:py-24 border-b border-zinc-200 font-sans">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading — Standard Site Format */}
         <motion.div

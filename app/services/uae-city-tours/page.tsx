@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import EcommerceCardImage from "@/components/EcommerceCardImage";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -152,7 +153,7 @@ export default function UaeCityToursPage() {
             priority
           />
         </div>
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <span className="inline-block px-3 py-1 bg-[#c5a059] text-black text-[11px] font-bold uppercase tracking-widest mb-3">
             Private Chauffeur Excursions
           </span>
@@ -182,7 +183,7 @@ export default function UaeCityToursPage() {
           </div>
         </div>
       ) : (
-        <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1">
+        <main className="max-w-[1560px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1">
           <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
             <aside className="w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-24 self-start bg-white border border-zinc-200 rounded-lg p-5 shadow-sm">
               <div className="flex items-center justify-between mb-4">
@@ -309,7 +310,7 @@ export default function UaeCityToursPage() {
                   )}
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   {filteredTours.map((tour) => {
                     const detailUrl = `/tours/${tour.slug}`;
                     const cityLabel = displayLabel(tour.city);
@@ -320,21 +321,21 @@ export default function UaeCityToursPage() {
                     return (
                       <article
                         key={tour.id}
-                        className="bg-white border border-zinc-200 hover:border-zinc-300 rounded-lg p-4 sm:p-5 flex flex-col md:flex-row gap-4 sm:gap-5 items-stretch shadow-sm hover:shadow-md transition-all duration-200"
+                        className="bg-white border border-zinc-200 hover:border-[#c5a059]/60 rounded-2xl p-5 sm:p-7 flex flex-col md:flex-row gap-6 lg:gap-8 items-stretch shadow-xs hover:shadow-xl transition-all duration-200"
                       >
-                        <div className="relative w-full md:w-56 lg:w-64 h-48 md:h-auto md:min-h-[220px] rounded-md overflow-hidden shrink-0 bg-zinc-100">
-                          <Image
-                            src={tour.image}
-                            alt={tour.title}
-                            fill
-                            sizes="(max-width: 768px) 100vw, 256px"
-                            className="object-cover"
-                          />
-                          <span className="absolute top-3 left-3 bg-zinc-900/85 text-white text-xs font-semibold px-2.5 py-1 rounded flex items-center gap-1.5">
+                        <EcommerceCardImage
+                          src={tour.image}
+                          gallery={(tour as any).gallery}
+                          alt={tour.title}
+                          href={detailUrl}
+                          className="w-full md:w-[380px] lg:w-[430px] xl:w-[460px] h-72 md:h-auto md:min-h-[300px]"
+                          sizes="(max-width: 768px) 100vw, 460px"
+                        >
+                          <span className="absolute top-3 left-3 bg-zinc-900/85 text-white text-xs font-semibold px-2.5 py-1 rounded flex items-center gap-1.5 z-10">
                             <FaMapMarkerAlt className="text-[10px]" />
                             {cityLabel}
                           </span>
-                        </div>
+                        </EcommerceCardImage>
 
                         <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                           <div>

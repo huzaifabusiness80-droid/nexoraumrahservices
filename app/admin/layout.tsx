@@ -21,6 +21,8 @@ import {
   FaTimes,
   FaUserCircle,
   FaUsers,
+  FaStar,
+  FaUserShield,
 } from "react-icons/fa";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -59,6 +61,17 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [pathname, isAuthPage, router]);
 
+  useEffect(() => {
+    const handleProfileUpdated = (event: Event) => {
+      const customEvent = event as CustomEvent<{ name: string; email: string; role: string }>;
+      if (customEvent.detail) {
+        setUser(customEvent.detail);
+      }
+    };
+    window.addEventListener("admin-profile-updated", handleProfileUpdated);
+    return () => window.removeEventListener("admin-profile-updated", handleProfileUpdated);
+  }, []);
+
   const handleLogout = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
     router.push("/admin/login");
@@ -82,8 +95,11 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     { type: "header", label: "CONTENT MANAGEMENT" },
     { label: "Blog Articles", href: "/admin/blogs", icon: FaNewspaper },
     { type: "header", label: "LEADS & INQUIRIES" },
+    { label: "Customer Reviews", href: "/admin/reviews", icon: FaStar },
     { label: "Registered Clients", href: "/admin/clients", icon: FaUsers },
     { label: "Contact Inquiries", href: "/admin/inquiries", icon: FaEnvelope },
+    { type: "header", label: "ACCOUNT & SECURITY" },
+    { label: "Admin Settings", href: "/admin/settings", icon: FaUserShield },
   ];
 
   return (
@@ -148,8 +164,12 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 
         {/* User Profile & Logout Bottom Strip */}
         <div className="p-4 border-t border-zinc-200 bg-zinc-50/50 flex flex-col gap-2.5">
-          <div className="flex items-center gap-2.5">
-            <FaUserCircle className="text-2xl text-zinc-400" />
+          <Link
+            href="/admin/settings"
+            className="flex items-center gap-2.5 rounded-lg p-1 -m-1 hover:bg-zinc-100/80 transition-colors"
+            title="Change Admin Email & Password"
+          >
+            <FaUserCircle className="text-2xl text-zinc-400 shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold text-zinc-800 truncate">
                 {user?.name || "Administrator"}
@@ -158,7 +178,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                 {user?.email || "admin@nexorajourneys.com"}
               </p>
             </div>
-          </div>
+          </Link>
 
           <div className="flex items-center justify-between pt-1 border-t border-zinc-200/60">
             <Link

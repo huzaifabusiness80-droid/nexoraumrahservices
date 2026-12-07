@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { FaArrowRight } from "react-icons/fa";
 import { useLanguage } from "@/context/LanguageContext";
-import HeroBookingWidget from "@/components/HeroBookingWidget";
 
 export default function HeroCarousel() {
   const { t, isRtl } = useLanguage();
@@ -32,7 +31,7 @@ export default function HeroCarousel() {
   const active = slides[currentSlide] || slides[0];
 
   return (
-    <section className="relative w-full min-h-[900px] sm:min-h-[880px] lg:min-h-[760px] flex items-center overflow-hidden bg-black py-8 sm:py-10">
+    <section className="relative w-full min-h-[560px] sm:min-h-[640px] lg:min-h-[700px] flex items-center overflow-hidden bg-black py-12 sm:py-16">
       {/* 4-Image Background Carousel */}
       <div className="absolute inset-0 w-full h-full">
         {slides.map((slide, index) => {
@@ -57,7 +56,7 @@ export default function HeroCarousel() {
         })}
       </div>
 
-      <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-col justify-center gap-5 px-5 sm:px-8">
+      <div className="relative z-20 mx-auto flex w-full max-w-[1560px] flex-col justify-center gap-5 px-5 sm:px-8">
         <div className="max-w-[1160px] animate-hero-text">
           <div className="inline-flex items-center bg-[#c5a059]/90 text-white px-3 sm:px-5 py-1.5 sm:py-2 mb-4 sm:mb-6 rounded-full shadow-[0_12px_24px_rgba(0,0,0,0.22)] backdrop-blur-sm">
             <span className="text-[10px] sm:text-[11px] font-bold tracking-[0.18em] uppercase">
@@ -92,9 +91,6 @@ export default function HeroCarousel() {
               Book Your Ride
             </a>
           </div>
-        </div>
-        <div className="w-full max-w-[1160px]">
-          <HeroBookingWidget />
         </div>
       </div>
 

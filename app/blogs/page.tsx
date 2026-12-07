@@ -37,7 +37,7 @@ async function BlogIndexContent() {
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <div className="mx-auto max-w-[1560px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       {posts.length === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center">
           <h2 className="text-xl font-bold text-zinc-900">New travel guides are on the way</h2>
@@ -69,7 +69,7 @@ export default function BlogsPage() {
             </p>
           </div>
         </section>
-        <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-16 text-center text-sm text-zinc-500">Loading travel guides...</div>}>
+        <Suspense fallback={<div className="mx-auto max-w-[1560px] px-4 py-16 text-center text-sm text-zinc-500">Loading travel guides...</div>}>
           <BlogIndexContent />
         </Suspense>
       </main>

@@ -3,9 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { FaArrowLeft, FaSave, FaPlus, FaTrash, FaSpinner } from "react-icons/fa";
+import { FaArrowLeft, FaSave, FaSpinner } from "react-icons/fa";
 import ImageUploader from "@/components/admin/ImageUploader";
 import ImageGalleryUploader from "@/components/admin/ImageGalleryUploader";
+import HotelRoomsAndPricingSection, {
+  AdminHotelUnifiedRow,
+  buildHotelRoomsAndPeriods,
+} from "@/components/admin/HotelRoomsAndPricingSection";
+import { HOTEL_DISTANCE_SUGGESTIONS } from "@/lib/hotelPricing";
 
 export default function AdminNewHotelPage() {
   const router = useRouter();
@@ -33,44 +38,13 @@ export default function AdminNewHotelPage() {
   const [isActive, setIsActive] = useState(true);
   const [featured, setFeatured] = useState(false);
 
-  // Dynamic Room Tariffs
-  const [rooms, setRooms] = useState<
-    { roomType: string; capacity: number; pricePerNight: number; hasKaabaView: boolean }[]
-  >([
-    { roomType: "Double Room (City View)", capacity: 2, pricePerNight: 450, hasKaabaView: false },
-    { roomType: "Triple Room", capacity: 3, pricePerNight: 550, hasKaabaView: false },
-    { roomType: "Quad Room", capacity: 4, pricePerNight: 650, hasKaabaView: false },
-    { roomType: "Kaaba View Executive Suite", capacity: 2, pricePerNight: 950, hasKaabaView: true },
+  // Dynamic Room Tariffs & Date-Based Pricing (unified)
+  const [roomRows, setRoomRows] = useState<AdminHotelUnifiedRow[]>([
+    { validFrom: "", validUntil: "", roomType: "Double Room (City View)", capacity: 2, pricePerNight: 450, hasKaabaView: false },
+    { validFrom: "", validUntil: "", roomType: "Triple Room", capacity: 3, pricePerNight: 550, hasKaabaView: false },
+    { validFrom: "", validUntil: "", roomType: "Quad Room", capacity: 4, pricePerNight: 650, hasKaabaView: false },
+    { validFrom: "", validUntil: "", roomType: "Kaaba View Executive Suite", capacity: 2, pricePerNight: 950, hasKaabaView: true },
   ]);
-  const [pricePeriods, setPricePeriods] = useState<
-    { validFrom: string; validUntil: string; roomType: string; pricePerNight: number | "" }[]
-  >([]);
-
-  const handleAddRoom = () => {
-    setRooms((prev) => [
-      ...prev,
-      { roomType: "Sharing Bed", capacity: 1, pricePerNight: 150, hasKaabaView: false },
-    ]);
-  };
-
-  const handleRemoveRoom = (index: number) => {
-    setRooms((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleAddPricePeriod = () => {
-    setPricePeriods((prev) => [
-      ...prev,
-      { validFrom: "", validUntil: "", roomType: "", pricePerNight: startingPrice || 450 },
-    ]);
-  };
-
-  const roomTypeOptions = Array.from(new Set(rooms.map((room) => room.roomType.trim()).filter(Boolean)));
-
-  const handleRoomChange = (index: number, field: string, val: any) => {
-    setRooms((prev) =>
-      prev.map((r, i) => (i === index ? { ...r, [field]: val } : r))
-    );
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,13 +52,21 @@ export default function AdminNewHotelPage() {
       setError("Please fill in Hotel Name and Upload an Image.");
       return;
     }
-    const hasRoomPrice = Array.isArray(rooms) && rooms.some((r) => Number(r.pricePerNight) > 0);
+    const { rooms, pricePeriods } = buildHotelRoomsAndPeriods(roomRows);
+    const hasRoomPrice = rooms.some((r) => Number(r.pricePerNight) > 0) || pricePeriods.length > 0;
     if (!isContactPricing && !startingPrice && !hasRoomPrice) {
       setError("Please enter a starting rate or configure room tariffs, or choose Contact for pricing.");
       return;
     }
     if (!isContactPricing && priceValidFrom && priceValidUntil && priceValidUntil < priceValidFrom) {
       setError("Price Valid Until date cannot be earlier than Price Valid From date.");
+      return;
+    }
+    if (
+      !isContactPricing &&
+      roomRows.some((r) => r.validFrom && r.validUntil && r.validUntil < r.validFrom)
+    ) {
+      setError("End Date cannot be earlier than Start Date in Room Categories.");
       return;
     }
 
@@ -139,7 +121,7 @@ export default function AdminNewHotelPage() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      
+
       {/* Top Header */}
       <div className="flex items-center justify-between pb-6 border-b border-zinc-200">
         <div>
@@ -167,7 +149,7 @@ export default function AdminNewHotelPage() {
 
       {/* Main Form */}
       <form onSubmit={handleSubmit} className="space-y-8">
-        
+
         {/* Section 1: Property Details */}
         <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-7 space-y-5">
           <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-900 border-b border-zinc-100 pb-3">
@@ -255,11 +237,17 @@ export default function AdminNewHotelPage() {
               <input
                 type="text"
                 required
+                list="hotel-distance-suggestions"
                 value={distance}
                 onChange={(e) => setDistance(e.target.value)}
-                placeholder="e.g. 100M from Haram, Clock Tower"
+                placeholder="e.g. 100 Meter, 500 Meter, or 24/7 Free Haram Shuttle"
                 className="w-full px-3.5 py-2.5 bg-white border border-zinc-200 rounded-lg text-sm text-zinc-900 focus:outline-none focus:border-[#c5a059]"
               />
+              <datalist id="hotel-distance-suggestions">
+                {HOTEL_DISTANCE_SUGGESTIONS.map((item) => (
+                  <option key={item} value={item} />
+                ))}
+              </datalist>
             </div>
 
             <div className="sm:col-span-2 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
@@ -399,191 +387,13 @@ export default function AdminNewHotelPage() {
           <ImageGalleryUploader value={gallery} onChange={setGallery} folder="nexora/hotels" />
         </div>
 
-        {/* Section 3: Date-Based Hotel Prices */}
+        {/* Section 3: Unified Room Categories & Nightly Tariffs */}
         {!isContactPricing && (
-          <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-7 space-y-4">
-            <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
-              <div>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-900">
-                  3. Date-Based Nightly Prices
-                </h2>
-                <p className="text-xs text-zinc-500 mt-1">
-                  Add special prices for selected travel dates. Without a matching period, the normal starting price is used.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleAddPricePeriod}
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#faf6ed] text-[#9f7d3b] rounded-lg text-xs font-bold border border-[#e8dcbf] hover:bg-[#f2e8ce]"
-              >
-                <FaPlus className="text-[10px]" /> Add Price Period
-              </button>
-            </div>
-
-            {pricePeriods.length === 0 ? (
-              <p className="text-xs text-zinc-400 py-2">No date-based prices configured.</p>
-            ) : (
-              <div className="space-y-3">
-                {pricePeriods.map((period, index) => (
-                  <div key={index} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1.2fr_1fr_auto] gap-3 items-end border border-zinc-100 rounded-lg p-3">
-                    <div>
-                      <label className="block text-[10px] font-bold text-zinc-500 uppercase mb-1">Valid From</label>
-                      <input
-                        type="date"
-                        value={period.validFrom}
-                        max={period.validUntil || undefined}
-                        onChange={(e) => setPricePeriods((prev) => prev.map((item, i) => i === index ? { ...item, validFrom: e.target.value } : item))}
-                        className="w-full px-3 py-2 border border-zinc-200 rounded-lg text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold text-zinc-500 uppercase mb-1">Valid Until</label>
-                      <input
-                        type="date"
-                        value={period.validUntil}
-                        min={period.validFrom || undefined}
-                        onChange={(e) => setPricePeriods((prev) => prev.map((item, i) => i === index ? { ...item, validUntil: e.target.value } : item))}
-                        className="w-full px-3 py-2 border border-zinc-200 rounded-lg text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold text-zinc-500 uppercase mb-1">Room Type</label>
-                      <select
-                        value={period.roomType}
-                        onChange={(e) => setPricePeriods((prev) => prev.map((item, i) => i === index ? { ...item, roomType: e.target.value } : item))}
-                        className="w-full px-3 py-2 border border-zinc-200 rounded-lg text-sm"
-                      >
-                        <option value="">All Room Types</option>
-                        {!roomTypeOptions.includes(period.roomType) && period.roomType && (
-                          <option value={period.roomType}>{period.roomType}</option>
-                        )}
-                        {roomTypeOptions.map((roomType) => (
-                          <option key={roomType} value={roomType}>{roomType}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold text-zinc-500 uppercase mb-1">Price / Night SAR</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={period.pricePerNight}
-                        onChange={(e) => setPricePeriods((prev) => prev.map((item, i) => i === index ? { ...item, pricePerNight: e.target.value === "" ? "" : Number(e.target.value) } : item))}
-                        className="w-full px-3 py-2 border border-zinc-200 rounded-lg text-sm"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPricePeriods((prev) => prev.filter((_, i) => i !== index))}
-                      className="h-10 w-10 flex items-center justify-center rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
-                      aria-label="Remove price period"
-                    >
-                      <FaTrash className="text-xs" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <HotelRoomsAndPricingSection
+            rows={roomRows}
+            setRows={setRoomRows}
+          />
         )}
-
-        {/* Section 4: Dynamic Room Tariffs */}
-        {!isContactPricing && <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-7 space-y-4">
-          <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
-            <div>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-900">
-                3. Room Categories &amp; Nightly Tariffs ({rooms.length} Categories)
-              </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Set individual room options: Double, Triple, Quad, Sharing Bed, Kaaba View
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleAddRoom}
-              className="px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer"
-            >
-              <FaPlus className="text-[10px]" />
-              <span>Add Room Type</span>
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            {rooms.map((r, idx) => (
-              <div
-                key={idx}
-                className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3 rounded-lg border border-zinc-200 bg-zinc-50/50 items-center"
-              >
-                <div className="sm:col-span-5">
-                  <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">
-                    Room Type Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={r.roomType}
-                    onChange={(e) => handleRoomChange(idx, "roomType", e.target.value)}
-                    placeholder="e.g. Double Room, Sharing Bed"
-                    className="w-full px-3 py-1.5 bg-white border border-zinc-200 rounded text-xs text-zinc-900"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">
-                    Capacity
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="10"
-                    value={r.capacity}
-                    onChange={(e) => handleRoomChange(idx, "capacity", Number(e.target.value))}
-                    className="w-full px-2 py-1.5 bg-white border border-zinc-200 rounded text-xs text-zinc-900"
-                  />
-                </div>
-
-                <div className="sm:col-span-3">
-                  <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">
-                    Rate / Night (SAR)
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="number"
-                      required
-                      min="0"
-                      value={r.pricePerNight}
-                      onChange={(e) => handleRoomChange(idx, "pricePerNight", Number(e.target.value))}
-                      className="w-full px-3 py-1.5 bg-white border border-zinc-200 rounded text-xs text-zinc-900"
-                    />
-                    <span className="text-[10px] font-bold text-zinc-400">SAR</span>
-                  </div>
-                </div>
-
-                <div className="sm:col-span-2 flex items-center justify-between pt-3 sm:pt-0">
-                  <label className="flex items-center gap-1 text-[11px] font-medium text-zinc-600 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={r.hasKaabaView}
-                      onChange={(e) => handleRoomChange(idx, "hasKaabaView", e.target.checked)}
-                      className="rounded border-zinc-300 text-[#c5a059]"
-                    />
-                    <span>Kaaba View</span>
-                  </label>
-
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveRoom(idx)}
-                    className="p-1.5 text-zinc-400 hover:text-red-600 rounded transition-colors cursor-pointer"
-                    title="Remove Room"
-                  >
-                    <FaTrash className="text-xs" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>}
 
         {/* Submit Actions */}
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-zinc-200">

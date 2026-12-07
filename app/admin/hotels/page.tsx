@@ -21,6 +21,8 @@ import {
   formatHotelPriceValidity,
   formatHotelDate,
   calculateNights,
+  HOTEL_DISTANCE_OPTIONS,
+  getHotelDistanceBucket,
 } from "@/lib/hotelPricing";
 
 export default function AdminHotelsListPage() {
@@ -31,6 +33,7 @@ export default function AdminHotelsListPage() {
   // Filters
   const [search, setSearch] = useState("");
   const [cityFilter, setCityFilter] = useState("ALL");
+  const [distanceFilter, setDistanceFilter] = useState("ALL");
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
 
@@ -75,9 +78,15 @@ export default function AdminHotelsListPage() {
   const handleClearFilters = () => {
     setSearch("");
     setCityFilter("ALL");
+    setDistanceFilter("ALL");
     setCheckIn("");
     setCheckOut("");
   };
+
+  const displayedHotels =
+    distanceFilter === "ALL"
+      ? hotels
+      : hotels.filter((h) => getHotelDistanceBucket(h.distance) === distanceFilter);
 
   const nights = calculateNights(checkIn, checkOut);
   const isDateFiltered = Boolean(checkIn);
@@ -120,7 +129,7 @@ export default function AdminHotelsListPage() {
             <FaCalendarAlt className="text-[#c5a059]" />
             <span>Date &amp; Destination Filter (Live Rate Verification)</span>
           </div>
-          {(search || cityFilter !== "ALL" || checkIn || checkOut) && (
+          {(search || cityFilter !== "ALL" || distanceFilter !== "ALL" || checkIn || checkOut) && (
             <button
               onClick={handleClearFilters}
               className="text-xs text-zinc-400 hover:text-zinc-700 flex items-center gap-1 transition-colors font-medium cursor-pointer"
@@ -131,7 +140,7 @@ export default function AdminHotelsListPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           {/* Check-in Date */}
           <div>
             <label className="block text-[10px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
@@ -173,6 +182,25 @@ export default function AdminHotelsListPage() {
               <option value="ALL">All Cities</option>
               <option value="Makkah">Makkah Al-Mukarramah</option>
               <option value="Madinah">Madinah Al-Munawwarah</option>
+            </select>
+          </div>
+
+          {/* Distance Filter */}
+          <div>
+            <label className="block text-[10px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
+              Distance
+            </label>
+            <select
+              value={distanceFilter}
+              onChange={(e) => setDistanceFilter(e.target.value)}
+              className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg text-xs text-zinc-900 focus:outline-none focus:border-[#c5a059] cursor-pointer"
+            >
+              <option value="ALL">All Distances</option>
+              {HOTEL_DISTANCE_OPTIONS.map((opt) => (
+                <option key={opt.key} value={opt.key}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -224,7 +252,7 @@ export default function AdminHotelsListPage() {
             <FaSpinner className="animate-spin text-2xl text-[#c5a059] mb-2" />
             <span className="text-xs">Loading hotels &amp; computing rates...</span>
           </div>
-        ) : hotels.length > 0 ? (
+        ) : displayedHotels.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px] border-b border-zinc-200">
@@ -242,7 +270,7 @@ export default function AdminHotelsListPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {hotels.map((hotel) => {
+                {displayedHotels.map((hotel) => {
                   const pricing = hotel.pricingDetails;
                   const hasPrice = pricing?.hasPrice;
                   const price = pricing?.effectiveStartingPrice || hotel.startingPrice;

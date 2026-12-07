@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import EcommerceCardImage from "@/components/EcommerceCardImage";
 import {
   FaMapMarkerAlt,
   FaStar,
@@ -199,7 +200,7 @@ export default function UmrahZiyaratPage() {
             priority
           />
         </div>
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <span className="inline-block px-4 py-1.5 bg-[#c5a059] text-black text-xs font-bold uppercase tracking-widest mb-3">
             Sacred Historical Heritage Tours
           </span>
@@ -231,7 +232,7 @@ export default function UmrahZiyaratPage() {
         </div>
       ) : (
         /* 2. Main Content */
-        <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-1">
+        <main className="max-w-[1560px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-1">
           <div className="flex flex-col lg:flex-row gap-8 items-start relative">
             
             {/* LEFT SIDEBAR: Sticky Filter Box */}
@@ -381,7 +382,7 @@ export default function UmrahZiyaratPage() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   {filteredTours.map((tour) => {
                     const detailUrl = `/ziyarat/${tour.slug}`;
                     const cityName = getCityDisplay(tour.city);
@@ -393,22 +394,22 @@ export default function UmrahZiyaratPage() {
                     return (
                       <article
                         key={tour.id}
-                        className="bg-white border border-gray-200/80 hover:border-gray-300 rounded-lg p-4 sm:p-5 flex flex-col md:flex-row gap-5 items-stretch shadow-2xs hover:shadow-md transition-shadow duration-200"
+                        className="bg-white border border-gray-200/90 hover:border-[#c5a059]/60 rounded-2xl p-5 sm:p-7 flex flex-col md:flex-row gap-6 lg:gap-8 items-stretch shadow-xs hover:shadow-xl transition-all duration-200"
                       >
-                        {/* Left: Tour Image with Destination Badge */}
-                        <div className="relative w-full md:w-64 lg:w-72 h-48 md:h-auto rounded-lg overflow-hidden shrink-0 bg-gray-100">
-                          <Image
-                            src={tour.image}
-                            alt={tour.title}
-                            fill
-                            className="object-cover"
-                            sizes="(max-width: 768px) 100vw, 288px"
-                          />
-                          <span className="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-xs text-white text-xs font-semibold px-2.5 py-1 rounded flex items-center gap-1.5 shadow-xs">
+                        {/* Left: Tour Image with E-Commerce Full-Page Hover/Click Lightbox */}
+                        <EcommerceCardImage
+                          src={tour.image}
+                          gallery={(tour as any).gallery}
+                          alt={tour.title}
+                          href={detailUrl}
+                          className="w-full md:w-[380px] lg:w-[430px] xl:w-[460px] h-72 md:h-auto md:min-h-[300px]"
+                          sizes="(max-width: 768px) 100vw, 460px"
+                        >
+                          <span className="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-xs text-white text-xs font-semibold px-2.5 py-1 rounded flex items-center gap-1.5 shadow-xs z-10">
                             <FaMapMarkerAlt className="text-white text-[10px]" />
                             {cityName}
                           </span>
-                        </div>
+                        </EcommerceCardImage>
 
                         {/* Middle: Details */}
                         <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">

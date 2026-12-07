@@ -34,7 +34,7 @@ export default function TermsAndPoliciesPage() {
 
      
       <section className="relative w-full bg-zinc-950 py-14 sm:py-20 border-b border-zinc-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <span className="inline-block px-4 py-1.5 bg-[#c5a059] text-black text-xs font-bold uppercase tracking-widest mb-3">
             Legal &amp; Customer Commitments
           </span>

@@ -62,9 +62,14 @@ export default function ImageUploader({
 
   return (
     <div className="space-y-2">
-      <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider">
-        {label}
-      </label>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+        <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider">
+          {label}
+        </label>
+        <span className="text-[11px] font-semibold text-red-600">
+          Recommended Size: 1200 × 800 px (3:2 Landscape, max 2MB) for best display
+        </span>
+      </div>
 
       {/* Hidden File Input */}
       <input
@@ -123,6 +128,9 @@ export default function ImageUploader({
               </p>
               <p className="text-[11px] text-zinc-400 mt-1">
                 PNG, JPG, WEBP up to 8MB (Stored in Cloudinary)
+              </p>
+              <p className="text-[11px] font-semibold text-red-600 mt-1">
+                Best Quality Size: 1200 × 800 px (3:2 Landscape) — looks crisp on large cards &amp; detail pages
               </p>
             </div>
           )}
