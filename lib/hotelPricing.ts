@@ -341,6 +341,14 @@ export function resolveHotelPricingForDates(
   };
 }
 
+export const HOTEL_STANDARD_ROOM_CATEGORIES = [
+  { roomType: "Sharing Bed", capacity: 1 },
+  { roomType: "Double Bed", capacity: 2 },
+  { roomType: "Triple Bed", capacity: 3 },
+  { roomType: "Quad Bed", capacity: 4 },
+  { roomType: "Quint Bed", capacity: 5 },
+] as const;
+
 export const HOTEL_ROOM_TYPE_PRESETS = [
   { roomType: "Double Room (City View)", capacity: 2, hasKaabaView: false, defaultPrice: 450 },
   { roomType: "Triple Room", capacity: 3, hasKaabaView: false, defaultPrice: 550 },

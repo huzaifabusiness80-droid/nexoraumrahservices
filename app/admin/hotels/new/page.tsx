@@ -7,8 +7,9 @@ import { FaArrowLeft, FaSave, FaSpinner } from "react-icons/fa";
 import ImageUploader from "@/components/admin/ImageUploader";
 import ImageGalleryUploader from "@/components/admin/ImageGalleryUploader";
 import HotelRoomsAndPricingSection, {
-  AdminHotelUnifiedRow,
-  buildHotelRoomsAndPeriods,
+  AdminHotelPricePeriodBlock,
+  buildHotelRoomsAndPeriodsFromBlocks,
+  createEmptyPricePeriodBlock,
 } from "@/components/admin/HotelRoomsAndPricingSection";
 import { HOTEL_DISTANCE_SUGGESTIONS } from "@/lib/hotelPricing";
 
@@ -38,12 +39,15 @@ export default function AdminNewHotelPage() {
   const [isActive, setIsActive] = useState(true);
   const [featured, setFeatured] = useState(false);
 
-  // Dynamic Room Tariffs & Date-Based Pricing (unified)
-  const [roomRows, setRoomRows] = useState<AdminHotelUnifiedRow[]>([
-    { validFrom: "", validUntil: "", roomType: "Double Room (City View)", capacity: 2, pricePerNight: 450, hasKaabaView: false },
-    { validFrom: "", validUntil: "", roomType: "Triple Room", capacity: 3, pricePerNight: 550, hasKaabaView: false },
-    { validFrom: "", validUntil: "", roomType: "Quad Room", capacity: 4, pricePerNight: 650, hasKaabaView: false },
-    { validFrom: "", validUntil: "", roomType: "Kaaba View Executive Suite", capacity: 2, pricePerNight: 950, hasKaabaView: true },
+  // Dynamic Price Periods & Room Categories
+  const [pricePeriodBlocks, setPricePeriodBlocks] = useState<AdminHotelPricePeriodBlock[]>(() => [
+    createEmptyPricePeriodBlock({
+      "Sharing Bed": 150,
+      "Double Bed": 450,
+      "Triple Bed": 550,
+      "Quad Bed": 650,
+      "Quint Bed": 750,
+    }),
   ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -52,7 +56,7 @@ export default function AdminNewHotelPage() {
       setError("Please fill in Hotel Name and Upload an Image.");
       return;
     }
-    const { rooms, pricePeriods } = buildHotelRoomsAndPeriods(roomRows);
+    const { rooms, pricePeriods } = buildHotelRoomsAndPeriodsFromBlocks(pricePeriodBlocks);
     const hasRoomPrice = rooms.some((r) => Number(r.pricePerNight) > 0) || pricePeriods.length > 0;
     if (!isContactPricing && !startingPrice && !hasRoomPrice) {
       setError("Please enter a starting rate or configure room tariffs, or choose Contact for pricing.");
@@ -64,9 +68,9 @@ export default function AdminNewHotelPage() {
     }
     if (
       !isContactPricing &&
-      roomRows.some((r) => r.validFrom && r.validUntil && r.validUntil < r.validFrom)
+      pricePeriodBlocks.some((b) => b.validFrom && b.validUntil && b.validUntil < b.validFrom)
     ) {
-      setError("End Date cannot be earlier than Start Date in Room Categories.");
+      setError("Valid Until date cannot be earlier than Valid From date in Price Periods.");
       return;
     }
 
@@ -387,11 +391,11 @@ export default function AdminNewHotelPage() {
           <ImageGalleryUploader value={gallery} onChange={setGallery} folder="nexora/hotels" />
         </div>
 
-        {/* Section 3: Unified Room Categories & Nightly Tariffs */}
+        {/* Section 3: Dynamic Room Categories & Rate Tariff */}
         {!isContactPricing && (
           <HotelRoomsAndPricingSection
-            rows={roomRows}
-            setRows={setRoomRows}
+            blocks={pricePeriodBlocks}
+            setBlocks={setPricePeriodBlocks}
           />
         )}
 

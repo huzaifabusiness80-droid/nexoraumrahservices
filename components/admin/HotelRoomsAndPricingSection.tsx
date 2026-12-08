@@ -1,19 +1,54 @@
 "use client";
 
-import { FaPlus, FaTrash } from "react-icons/fa";
-import { HOTEL_ROOM_TYPE_PRESETS } from "@/lib/hotelPricing";
+import { FaCalendarAlt, FaPlus, FaTrash } from "react-icons/fa";
+import { HOTEL_STANDARD_ROOM_CATEGORIES } from "@/lib/hotelPricing";
 
-export interface AdminHotelUnifiedRow {
-  id?: string;
-  validFrom: string;
-  validUntil: string;
+export interface AdminHotelCategoryRate {
   roomType: string;
   capacity: number;
-  pricePerNight: number | "";
-  hasKaabaView: boolean;
+  rate: number | "";
 }
 
-export function mergeRoomsAndPeriodsToRows(
+export interface AdminHotelPricePeriodBlock {
+  id: string;
+  validFrom: string;
+  validUntil: string;
+  rates: AdminHotelCategoryRate[];
+}
+
+let blockCounter = 0;
+function createBlockId(): string {
+  blockCounter += 1;
+  return `period_${Date.now()}_${blockCounter}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function createEmptyPricePeriodBlock(
+  prefillRates?: Partial<Record<string, number | "">>
+): AdminHotelPricePeriodBlock {
+  return {
+    id: createBlockId(),
+    validFrom: "",
+    validUntil: "",
+    rates: HOTEL_STANDARD_ROOM_CATEGORIES.map((cat) => ({
+      roomType: cat.roomType,
+      capacity: cat.capacity,
+      rate: prefillRates?.[cat.roomType] ?? "",
+    })),
+  };
+}
+
+function matchCategoryKey(rawType: string): string | null {
+  const normalized = rawType.trim().toLowerCase();
+  if (!normalized) return null;
+  if (normalized.includes("sharing")) return "Sharing Bed";
+  if (normalized.includes("double")) return "Double Bed";
+  if (normalized.includes("triple")) return "Triple Bed";
+  if (normalized.includes("quad")) return "Quad Bed";
+  if (normalized.includes("quint")) return "Quint Bed";
+  return null;
+}
+
+export function mergeRoomsAndPeriodsToBlocks(
   rooms: Array<{
     id?: string;
     roomType: string;
@@ -28,57 +63,75 @@ export function mergeRoomsAndPeriodsToRows(
     roomType?: string;
     pricePerNight: number;
   }> = []
-): AdminHotelUnifiedRow[] {
-  const roomMap = new Map(
-    rooms.map((r) => [
-      r.roomType.trim(),
-      {
-        capacity: Number(r.capacity || 2),
-        pricePerNight: Number(r.pricePerNight || 0),
-        hasKaabaView: Boolean(r.hasKaabaView),
-      },
-    ])
-  );
-
-  const rows: AdminHotelUnifiedRow[] = [];
-  const roomsWithPeriods = new Set<string>();
-
-  for (const period of pricePeriods) {
-    const rt = (period.roomType || "").trim();
-    const matchedRoom = rt ? roomMap.get(rt) : undefined;
-    const preset = HOTEL_ROOM_TYPE_PRESETS.find((p) => p.roomType === rt);
-    if (rt) roomsWithPeriods.add(rt);
-
-    rows.push({
-      id: period.id,
-      validFrom: period.validFrom || "",
-      validUntil: period.validUntil || "",
-      roomType: rt,
-      capacity: matchedRoom?.capacity ?? preset?.capacity ?? 2,
-      pricePerNight: Number(period.pricePerNight || matchedRoom?.pricePerNight || 0),
-      hasKaabaView: matchedRoom?.hasKaabaView ?? preset?.hasKaabaView ?? false,
-    });
-  }
-
+): AdminHotelPricePeriodBlock[] {
+  const baseRateMap = new Map<string, number>();
   for (const room of rooms) {
-    const rt = room.roomType.trim();
-    if (!roomsWithPeriods.has(rt)) {
-      rows.push({
-        id: room.id,
-        validFrom: "",
-        validUntil: "",
-        roomType: rt,
-        capacity: Number(room.capacity || 2),
-        pricePerNight: Number(room.pricePerNight || 0),
-        hasKaabaView: Boolean(room.hasKaabaView),
-      });
+    const matched = matchCategoryKey(room.roomType) || room.roomType.trim();
+    const price = Number(room.pricePerNight || 0);
+    if (matched && price > 0 && !baseRateMap.has(matched)) {
+      baseRateMap.set(matched, price);
     }
   }
 
-  return rows;
+  if (pricePeriods.length === 0) {
+    const prefill: Partial<Record<string, number | "">> = {};
+    for (const cat of HOTEL_STANDARD_ROOM_CATEGORIES) {
+      const rate = baseRateMap.get(cat.roomType);
+      if (rate !== undefined) prefill[cat.roomType] = rate;
+    }
+    return [createEmptyPricePeriodBlock(prefill)];
+  }
+
+  const grouped = new Map<
+    string,
+    {
+      validFrom: string;
+      validUntil: string;
+      ratesByType: Map<string, number>;
+      generalRate?: number;
+    }
+  >();
+
+  for (const period of pricePeriods) {
+    const validFrom = period.validFrom || "";
+    const validUntil = period.validUntil || "";
+    const key = `${validFrom}__${validUntil}`;
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        validFrom,
+        validUntil,
+        ratesByType: new Map<string, number>(),
+      });
+    }
+    const group = grouped.get(key)!;
+    const price = Number(period.pricePerNight || 0);
+    const matched = period.roomType ? matchCategoryKey(period.roomType) : null;
+    if (matched) {
+      group.ratesByType.set(matched, price);
+    } else if (!period.roomType?.trim() && price > 0) {
+      group.generalRate = price;
+    }
+  }
+
+  return Array.from(grouped.values()).map((group) => ({
+    id: createBlockId(),
+    validFrom: group.validFrom,
+    validUntil: group.validUntil,
+    rates: HOTEL_STANDARD_ROOM_CATEGORIES.map((cat) => {
+      const periodRate = group.ratesByType.get(cat.roomType);
+      const fallbackRate = group.generalRate ?? baseRateMap.get(cat.roomType);
+      return {
+        roomType: cat.roomType,
+        capacity: cat.capacity,
+        rate: periodRate !== undefined ? periodRate : fallbackRate ?? "",
+      };
+    }),
+  }));
 }
 
-export function buildHotelRoomsAndPeriods(rows: AdminHotelUnifiedRow[]) {
+export function buildHotelRoomsAndPeriodsFromBlocks(
+  blocks: AdminHotelPricePeriodBlock[]
+) {
   const roomByType = new Map<
     string,
     { roomType: string; capacity: number; pricePerNight: number; hasKaabaView: boolean }
@@ -91,31 +144,31 @@ export function buildHotelRoomsAndPeriods(rows: AdminHotelUnifiedRow[]) {
     pricePerNight: number;
   }> = [];
 
-  for (const row of rows) {
-    const rt = row.roomType.trim();
-    const price = Number(row.pricePerNight || 0);
+  for (const block of blocks) {
+    for (const item of block.rates) {
+      const price = Number(item.rate || 0);
+      if (price <= 0) continue;
 
-    if (rt) {
-      const existing = roomByType.get(rt);
+      const existing = roomByType.get(item.roomType);
       if (!existing) {
-        roomByType.set(rt, {
-          roomType: rt,
-          capacity: Number(row.capacity || 2),
+        roomByType.set(item.roomType, {
+          roomType: item.roomType,
+          capacity: item.capacity,
           pricePerNight: price,
-          hasKaabaView: Boolean(row.hasKaabaView),
+          hasKaabaView: false,
         });
-      } else if (price > 0 && (existing.pricePerNight <= 0 || price < existing.pricePerNight)) {
+      } else if (price < existing.pricePerNight) {
         existing.pricePerNight = price;
       }
-    }
 
-    if (row.validFrom && row.validUntil && price > 0) {
-      pricePeriods.push({
-        validFrom: row.validFrom,
-        validUntil: row.validUntil,
-        roomType: rt,
-        pricePerNight: price,
-      });
+      if (block.validFrom && block.validUntil) {
+        pricePeriods.push({
+          validFrom: block.validFrom,
+          validUntil: block.validUntil,
+          roomType: item.roomType,
+          pricePerNight: price,
+        });
+      }
     }
   }
 
@@ -126,219 +179,199 @@ export function buildHotelRoomsAndPeriods(rows: AdminHotelUnifiedRow[]) {
 }
 
 interface HotelRoomsAndPricingSectionProps {
-  rows: AdminHotelUnifiedRow[];
-  setRows: React.Dispatch<React.SetStateAction<AdminHotelUnifiedRow[]>>;
+  blocks: AdminHotelPricePeriodBlock[];
+  setBlocks: React.Dispatch<React.SetStateAction<AdminHotelPricePeriodBlock[]>>;
 }
 
 export default function HotelRoomsAndPricingSection({
-  rows,
-  setRows,
+  blocks,
+  setBlocks,
 }: HotelRoomsAndPricingSectionProps) {
-  const handleAddRow = () => {
-    const usedNames = new Set(rows.map((r) => r.roomType.trim()));
-    const nextPreset =
-      HOTEL_ROOM_TYPE_PRESETS.find((preset) => !usedNames.has(preset.roomType)) ||
-      HOTEL_ROOM_TYPE_PRESETS[0];
-
-    const lastRow = rows[rows.length - 1];
-
-    setRows((prev) => [
-      ...prev,
-      {
-        validFrom: lastRow?.validFrom || "",
-        validUntil: lastRow?.validUntil || "",
-        roomType: nextPreset.roomType,
-        capacity: nextPreset.capacity,
-        pricePerNight: nextPreset.defaultPrice,
-        hasKaabaView: nextPreset.hasKaabaView,
-      },
-    ]);
+  const handleAddPricePeriod = () => {
+    setBlocks((prev) => [...prev, createEmptyPricePeriodBlock()]);
   };
 
-  const handleRoomSelectChange = (index: number, selectedType: string) => {
-    const preset = HOTEL_ROOM_TYPE_PRESETS.find((p) => p.roomType === selectedType);
-    setRows((prev) =>
-      prev.map((r, i) => {
-        if (i !== index) return r;
-        if (!preset) {
-          return { ...r, roomType: selectedType };
-        }
+  const handleRemovePricePeriod = (blockId: string) => {
+    setBlocks((prev) => prev.filter((b) => b.id !== blockId));
+  };
+
+  const handleDateChange = (
+    blockId: string,
+    field: "validFrom" | "validUntil",
+    value: string
+  ) => {
+    setBlocks((prev) =>
+      prev.map((block) =>
+        block.id === blockId ? { ...block, [field]: value } : block
+      )
+    );
+  };
+
+  const handleRateChange = (
+    blockId: string,
+    roomType: string,
+    value: string
+  ) => {
+    const parsed: number | "" = value === "" ? "" : Number(value);
+    setBlocks((prev) =>
+      prev.map((block) => {
+        if (block.id !== blockId) return block;
         return {
-          ...r,
-          roomType: preset.roomType,
-          capacity: preset.capacity,
-          hasKaabaView: preset.hasKaabaView,
-          pricePerNight:
-            Number(r.pricePerNight) > 0 ? r.pricePerNight : preset.defaultPrice,
+          ...block,
+          rates: block.rates.map((r) =>
+            r.roomType === roomType ? { ...r, rate: parsed } : r
+          ),
         };
       })
     );
   };
 
-  const handleFieldChange = (
-    index: number,
-    field: "validFrom" | "validUntil" | "capacity" | "pricePerNight" | "hasKaabaView",
-    val: string | number | boolean
-  ) => {
-    setRows((prev) =>
-      prev.map((r, i) => (i === index ? { ...r, [field]: val } : r))
-    );
-  };
-
-  const handleRemoveRow = (index: number) => {
-    setRows((prev) => prev.filter((_, i) => i !== index));
-  };
-
   return (
-    <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-7 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-100 pb-3">
+    <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-7 space-y-5">
+      {/* Top Heading & Add Price Period + Button */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-100 pb-4">
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-900">
-            3. Room Categories &amp; Nightly Tariffs ({rows.length} Categories)
+            3. Room Categories &amp; Rate Tariff
           </h2>
           <p className="text-xs text-zinc-500 mt-0.5">
-            Select room type, optional start/end dates, capacity, and nightly price in SAR.
+            Set travel date ranges and room-wise nightly rates in SAR. Click Add Price Period + to add more date ranges.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={handleAddRow}
-          className="px-3.5 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+          onClick={handleAddPricePeriod}
+          className="px-4 py-2 bg-[#c5a059] hover:bg-[#b08c47] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto shrink-0 shadow-xs"
         >
+          <span>Add Price Period</span>
           <FaPlus className="text-[10px]" />
-          <span>Add Room Type</span>
         </button>
       </div>
 
-      {rows.length === 0 ? (
-        <p className="text-xs text-zinc-400 py-3">
-          No room categories added yet. Click &ldquo;Add Room Type&rdquo; to add one.
-        </p>
+      {/* Dynamic List of Price Periods */}
+      {blocks.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-zinc-200 bg-zinc-50/60 p-6 text-center space-y-2">
+          <p className="text-xs text-zinc-500">No price periods added yet.</p>
+          <button
+            type="button"
+            onClick={handleAddPricePeriod}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#faf6ed] text-[#9f7d3b] border border-[#e8dcbf] rounded-lg text-xs font-semibold hover:bg-[#f2e8ce] cursor-pointer"
+          >
+            <span>Add Price Period</span>
+            <FaPlus className="text-[10px]" />
+          </button>
+        </div>
       ) : (
-        <div className="space-y-3">
-          {rows.map((r, idx) => {
-            const isPreset = HOTEL_ROOM_TYPE_PRESETS.some(
-              (p) => p.roomType === r.roomType
-            );
-            return (
-              <div
-                key={r.id || idx}
-                className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3.5 rounded-lg border border-zinc-200 bg-zinc-50/50 items-end"
-              >
-                <div className="md:col-span-2">
-                  <label className="block text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-1">
-                    Start Date
-                  </label>
-                  <input
-                    type="date"
-                    value={r.validFrom}
-                    max={r.validUntil || undefined}
-                    onChange={(e) =>
-                      handleFieldChange(idx, "validFrom", e.target.value)
-                    }
-                    className="w-full px-2.5 py-2 bg-white border border-zinc-200 rounded-lg text-xs text-zinc-900 focus:outline-none focus:border-[#c5a059]"
-                  />
+        <div className="space-y-5">
+          {blocks.map((block, blockIndex) => (
+            <div
+              key={block.id}
+              className="rounded-xl border border-zinc-200 bg-zinc-50/40 p-4 sm:p-5 space-y-4"
+            >
+              {/* Period Header */}
+              <div className="flex items-center justify-between border-b border-zinc-200/70 pb-3">
+                <div className="flex items-center gap-2">
+                  <FaCalendarAlt className="text-[#c5a059] text-xs" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-zinc-800">
+                    Price Period #{blockIndex + 1}
+                  </span>
                 </div>
 
-                <div className="md:col-span-2">
-                  <label className="block text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-1">
-                    End Date
-                  </label>
-                  <input
-                    type="date"
-                    value={r.validUntil}
-                    min={r.validFrom || undefined}
-                    onChange={(e) =>
-                      handleFieldChange(idx, "validUntil", e.target.value)
-                    }
-                    className="w-full px-2.5 py-2 bg-white border border-zinc-200 rounded-lg text-xs text-zinc-900 focus:outline-none focus:border-[#c5a059]"
-                  />
-                </div>
-
-                <div className="md:col-span-3">
-                  <label className="block text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-1">
-                    Room Type
-                  </label>
-                  <select
-                    value={r.roomType}
-                    onChange={(e) => handleRoomSelectChange(idx, e.target.value)}
-                    className="w-full px-2.5 py-2 bg-white border border-zinc-200 rounded-lg text-xs text-zinc-900 focus:outline-none focus:border-[#c5a059]"
-                  >
-                    <option value="">All Room Types</option>
-                    {!isPreset && r.roomType && (
-                      <option value={r.roomType}>{r.roomType}</option>
-                    )}
-                    {HOTEL_ROOM_TYPE_PRESETS.map((preset) => (
-                      <option key={preset.roomType} value={preset.roomType}>
-                        {preset.roomType}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="md:col-span-1">
-                  <label className="block text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-1">
-                    Cap
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="10"
-                    value={r.capacity}
-                    onChange={(e) =>
-                      handleFieldChange(idx, "capacity", Number(e.target.value))
-                    }
-                    className="w-full px-2 py-2 bg-white border border-zinc-200 rounded-lg text-xs text-zinc-900 focus:outline-none focus:border-[#c5a059]"
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-1">
-                    Price / Night (SAR)
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="0"
-                    value={r.pricePerNight}
-                    onChange={(e) =>
-                      handleFieldChange(
-                        idx,
-                        "pricePerNight",
-                        e.target.value === "" ? "" : Number(e.target.value)
-                      )
-                    }
-                    className="w-full px-2.5 py-2 bg-white border border-zinc-200 rounded-lg text-xs text-zinc-900 focus:outline-none focus:border-[#c5a059]"
-                  />
-                </div>
-
-                <div className="md:col-span-2 flex items-center justify-between pb-1">
-                  <label className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-600 cursor-pointer whitespace-nowrap">
-                    <input
-                      type="checkbox"
-                      checked={r.hasKaabaView}
-                      onChange={(e) =>
-                        handleFieldChange(idx, "hasKaabaView", e.target.checked)
-                      }
-                      className="rounded border-zinc-300 text-[#c5a059]"
-                    />
-                    <span>Kaaba View</span>
-                  </label>
-
+                {blocks.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => handleRemoveRow(idx)}
-                    className="p-2 text-zinc-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
-                    title="Remove Room"
-                    aria-label="Remove Room"
+                    onClick={() => handleRemovePricePeriod(block.id)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-red-600 bg-red-50 hover:bg-red-100 transition-colors cursor-pointer"
+                    title="Remove Price Period"
                   >
-                    <FaTrash className="text-xs" />
+                    <FaTrash className="text-[10px]" />
+                    <span>Remove</span>
                   </button>
+                )}
+              </div>
+
+              {/* Valid From & Valid Until Date Pickers */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
+                    Valid From:
+                  </label>
+                  <input
+                    type="date"
+                    value={block.validFrom}
+                    max={block.validUntil || undefined}
+                    onChange={(e) =>
+                      handleDateChange(block.id, "validFrom", e.target.value)
+                    }
+                    className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg text-xs text-zinc-900 focus:outline-none focus:border-[#c5a059]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
+                    Valid Until:
+                  </label>
+                  <input
+                    type="date"
+                    value={block.validUntil}
+                    min={block.validFrom || undefined}
+                    onChange={(e) =>
+                      handleDateChange(block.id, "validUntil", e.target.value)
+                    }
+                    className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg text-xs text-zinc-900 focus:outline-none focus:border-[#c5a059]"
+                  />
                 </div>
               </div>
-            );
-          })}
+
+              {/* 5 Room Categories with Capacity & Editable Rate */}
+              <div className="divide-y divide-zinc-200/70 rounded-lg border border-zinc-200 bg-white overflow-hidden">
+                {block.rates.map((item, idx) => (
+                  <div
+                    key={item.roomType}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-3 px-4 py-3 items-center"
+                  >
+                    <div className="sm:col-span-5 flex items-center gap-2">
+                      <span className="text-xs font-semibold text-zinc-500 w-5 shrink-0">
+                        {idx + 1}-
+                      </span>
+                      <span className="text-xs font-medium text-zinc-900">
+                        {item.roomType}
+                      </span>
+                    </div>
+
+                    <div className="sm:col-span-3 flex items-center gap-1.5">
+                      <span className="text-[11px] font-medium text-zinc-500">
+                        Capacity:
+                      </span>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-zinc-100 text-xs font-semibold text-zinc-800">
+                        {item.capacity}
+                      </span>
+                    </div>
+
+                    <div className="sm:col-span-4 flex items-center gap-2">
+                      <label className="text-[11px] font-semibold text-zinc-600 shrink-0">
+                        Rate:
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={item.rate}
+                        onChange={(e) =>
+                          handleRateChange(block.id, item.roomType, e.target.value)
+                        }
+                        className="w-full px-3 py-1.5 bg-white border border-zinc-200 rounded-lg text-xs text-zinc-900 focus:outline-none focus:border-[#c5a059]"
+                      />
+                      <span className="text-[10px] font-semibold text-zinc-400 shrink-0">
+                        SAR
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>
