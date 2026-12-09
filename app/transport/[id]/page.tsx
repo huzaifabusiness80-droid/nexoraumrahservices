@@ -7,6 +7,8 @@ import Footer from "@/components/Footer";
 import ServiceImageGallery from "@/components/ServiceImageGallery";
 import ServiceReviewsSection from "@/components/ServiceReviewsSection";
 import BookServiceModal from "@/components/BookServiceModal";
+import TranslatedText from "@/components/TranslatedText";
+import { TranslatedMessage } from "@/components/TranslatedMessage";
 import prisma from "@/lib/prisma";
 import { transportVehicles } from "@/lib/data/transportData";
 import { FaWhatsapp, FaSuitcase, FaUserFriends, FaCheck, FaShieldAlt } from "react-icons/fa";
@@ -212,7 +214,6 @@ export default async function TransportDetailPage({ params }: Props) {
                 route={"rateList" in car && car.rateList[0] ? car.rateList[0].route : car.category}
                 currency="SAR"
                 totalPrice={car.startingPriceSar || null}
-                buttonLabel="Book This Vehicle"
                 whatsappUrl={waLink}
                 className="w-full py-4 bg-[#25D366] hover:bg-[#20ba5a] text-white text-center font-bold tracking-wider uppercase text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 shadow-md"
               />
@@ -226,7 +227,7 @@ export default async function TransportDetailPage({ params }: Props) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-zinc-200 gap-2">
             <div>
               <h2 className="text-xl font-bold text-zinc-900 uppercase tracking-tight">
-                Complete {car.name} Route Rate List
+                {car.name} — <TranslatedMessage namespace="transport" messageKey="selectedRouteFare" />
               </h2>
               <p className="text-xs text-zinc-500 mt-0.5">
                 All prices are fixed, quoted per vehicle (not per person), and include fuel, highway tolls, and driver allowance.
@@ -258,7 +259,7 @@ export default async function TransportDetailPage({ params }: Props) {
                   return (
                     <tr key={idx} className="hover:bg-zinc-50/80 transition-colors">
                       <td className="py-3.5 px-4 font-semibold text-zinc-900">
-                        {route.route}
+                        <TranslatedText text={route.route} />
                       </td>
                       <td className="py-3.5 px-4 text-center text-zinc-600">
                         {car.name}

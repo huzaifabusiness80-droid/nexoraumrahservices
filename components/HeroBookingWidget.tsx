@@ -11,6 +11,7 @@ import {
   FaShieldAlt,
   FaUserFriends,
 } from "react-icons/fa";
+import { useTranslations } from "next-intl";
 
 export interface TransportRouteRate {
   id: string;
@@ -326,18 +327,21 @@ export default function HeroBookingWidget({
   }
 
   const fieldClassName =
-    "mt-2 h-11 w-full min-w-0 appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-800 outline-none transition focus:border-[#0d4c3b] focus:ring-2 focus:ring-[#0d4c3b]/10";
+    "mt-2 h-11 w-full min-w-0 appearance-none rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 text-sm text-slate-800 dark:text-zinc-100 outline-none transition focus:border-[#0d4c3b] dark:focus:border-[#c5a059] focus:ring-2 focus:ring-[#0d4c3b]/10";
+
+  const tTransport = useTranslations("transport");
+  const tCommon = useTranslations("common");
 
   if (!vehicles.length) return null;
 
   return (
-    <div className="w-full rounded-[24px] border border-zinc-200 bg-white p-4 text-slate-900 shadow-[0_14px_45px_rgba(0,0,0,0.08)] sm:p-6">
-      <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-[#d7e3df] bg-[#f3f7f5] p-1">
+    <div className="w-full rounded-[24px] border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-black p-4 text-slate-900 dark:text-zinc-100 shadow-[0_14px_45px_rgba(0,0,0,0.08)] sm:p-6">
+      <div className="flex flex-col gap-3 border-b border-slate-100 dark:border-zinc-800 pb-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-[#d7e3df] dark:border-zinc-800 bg-[#f3f7f5] dark:bg-zinc-950 p-1">
           {([
-            ["one-way", "One-Way Transfer"],
-            ["round-trip", "Round-Trip"],
-            ["ziyarat", "Ziyarat Tour"],
+            ["one-way", tTransport("oneWay")],
+            ["round-trip", tTransport("roundTrip")],
+            ["ziyarat", tTransport("ziyaratTour")],
           ] as const).map(([value, label]) => (
             <button
               key={value}
@@ -346,8 +350,8 @@ export default function HeroBookingWidget({
               aria-pressed={mode === value}
               className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer sm:px-4 sm:text-sm ${
                 mode === value
-                  ? "bg-[#0d4c3b] text-white shadow-sm"
-                  : "text-slate-600 hover:bg-white hover:text-[#0d4c3b]"
+                  ? "bg-[#0d4c3b] dark:bg-[#c5a059] text-white dark:text-black shadow-sm"
+                  : "text-slate-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-900 hover:text-[#0d4c3b] dark:hover:text-[#c5a059]"
               }`}
             >
               {label}
@@ -355,23 +359,23 @@ export default function HeroBookingWidget({
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-slate-600 sm:justify-end">
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-slate-600 dark:text-zinc-400 sm:justify-end">
           <span className="inline-flex items-center gap-1.5">
-            <FaCheckCircle aria-hidden="true" className="text-[#0d7357]" />
-            Fuel, tolls &amp; airport parking included
+            <FaCheckCircle aria-hidden="true" className="text-[#0d7357] dark:text-[#c5a059]" />
+            {tTransport("fuelIncluded")}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <FaShieldAlt aria-hidden="true" className="text-[#c5901d]" />
-            Pay on arrival or online
+            {tTransport("payOnArrival")}
           </span>
         </div>
       </div>
 
-      <div className="grid gap-x-4 gap-y-3 border-b border-slate-100 py-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)]">
-        <label className="block min-w-0 text-xs font-semibold text-[#163c34]">
+      <div className="grid gap-x-4 gap-y-3 border-b border-slate-100 dark:border-zinc-800 py-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)]">
+        <label className="block min-w-0 text-xs font-semibold text-[#163c34] dark:text-zinc-200">
           <span className="inline-flex items-center gap-2">
             <FaMapMarkerAlt aria-hidden="true" className="text-[#d59b27]" />
-            Pickup Location
+            {tTransport("pickupLocation")}
           </span>
           <select
             value={activePickup}
@@ -401,10 +405,10 @@ export default function HeroBookingWidget({
           <span className="sr-only">Swap</span>
         </button>
 
-        <label className="block min-w-0 text-xs font-semibold text-[#163c34]">
+        <label className="block min-w-0 text-xs font-semibold text-[#163c34] dark:text-zinc-200">
           <span className="inline-flex items-center gap-2">
             <FaArrowRight aria-hidden="true" className="text-[#d59b27]" />
-            Drop-off Location
+            {tTransport("dropoffLocation")}
           </span>
           <select
             value={activeDropoff}
@@ -420,10 +424,10 @@ export default function HeroBookingWidget({
           </select>
         </label>
 
-        <label className="block min-w-0 text-xs font-semibold text-[#163c34] md:col-span-3 lg:col-span-1">
+        <label className="block min-w-0 text-xs font-semibold text-[#163c34] dark:text-zinc-200 md:col-span-3 lg:col-span-1">
           <span className="inline-flex items-center gap-2">
             <FaUserFriends aria-hidden="true" className="text-[#d59b27]" />
-            Group &amp; Vehicle
+            {tTransport("groupAndVehicle")}
           </span>
           <select
             value={selectedVehicle?.id || ""}
@@ -441,10 +445,10 @@ export default function HeroBookingWidget({
       </div>
 
       <div className="grid gap-3 py-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr]">
-        <label className="block min-w-0 text-xs font-semibold text-[#163c34]">
+        <label className="block min-w-0 text-xs font-semibold text-[#163c34] dark:text-zinc-200">
           <span className="inline-flex items-center gap-2">
             <FaCalendarAlt aria-hidden="true" className="text-[#d59b27]" />
-            Pickup Date
+            {tTransport("pickupDate")}
           </span>
           <input
             type="date"
@@ -462,10 +466,10 @@ export default function HeroBookingWidget({
           />
         </label>
 
-        <label className="block min-w-0 text-xs font-semibold text-[#163c34]">
+        <label className="block min-w-0 text-xs font-semibold text-[#163c34] dark:text-zinc-200">
           <span className="inline-flex items-center gap-2">
             <FaClock aria-hidden="true" className="text-[#d59b27]" />
-            Pickup Time
+            {tTransport("pickupTime")}
           </span>
           <select
             value={pickupTime}

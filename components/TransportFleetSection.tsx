@@ -11,6 +11,7 @@ import {
   FaWhatsapp,
 } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslations } from "next-intl";
 import HeroBookingWidget, {
   TransportVehicleItem,
   TripMode,
@@ -18,6 +19,8 @@ import HeroBookingWidget, {
 } from "@/components/HeroBookingWidget";
 
 export default function TransportFleetSection() {
+  const tTransport = useTranslations("transport");
+  const tCommon = useTranslations("common");
   const [vehicles, setVehicles] = useState<TransportVehicleItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -81,7 +84,7 @@ export default function TransportFleetSection() {
       <section className="w-full py-20 text-center">
         <FaSpinner className="animate-spin text-[#c5a059] text-3xl mx-auto mb-4" />
         <p className="text-zinc-500 text-sm uppercase tracking-widest">
-          Loading Fleet...
+          {tTransport("loadingFleet")}
         </p>
       </section>
     );
@@ -114,7 +117,7 @@ export default function TransportFleetSection() {
       {/* Vehicle Cards Grid */}
       <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <p className="text-xs text-zinc-500 uppercase tracking-widest font-semibold mb-6">
-          Showing {vehicles.length} of {vehicles.length} vehicles
+          {tTransport("showingVehicles", { count: vehicles.length, total: vehicles.length })}
           {activeSelection.pickup && activeSelection.dropoff && (
             <span className="ml-2 text-[#9b762c]">
               • {activeSelection.pickup} → {activeSelection.dropoff}
@@ -210,18 +213,18 @@ export default function TransportFleetSection() {
                     <div className="p-5 sm:p-6 flex flex-col flex-1">
                       {/* Specs: Seats & Luggage */}
                       <div className="grid grid-cols-2 border border-[#c5a059]/30 divide-x divide-[#c5a059]/20 text-center mb-5">
-                        <div className="py-2.5 px-3 bg-[#fdfbf6]">
+                        <div className="py-2.5 px-3 bg-[#fdfbf6] dark:bg-zinc-950">
                           <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider block">
-                            Seats
+                            {tTransport("passengers")}
                           </span>
                           <span className="text-xs sm:text-sm font-extrabold text-zinc-900 flex items-center justify-center gap-1.5 mt-0.5">
                             <FaUserFriends className="text-[#c5a059] text-sm" />
                             {car.seats}
                           </span>
                         </div>
-                        <div className="py-2.5 px-3 bg-[#fdfbf6]">
+                        <div className="py-2.5 px-3 bg-[#fdfbf6] dark:bg-zinc-950">
                           <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider block">
-                            Luggage
+                            {tTransport("luggage")}
                           </span>
                           <span className="text-xs sm:text-sm font-extrabold text-zinc-900 flex items-center justify-center gap-1.5 mt-0.5">
                             <FaSuitcase className="text-[#c5a059] text-sm" />
@@ -235,12 +238,12 @@ export default function TransportFleetSection() {
                         {matchedRate && routePrice !== null ? (
                           <div className="bg-[#faf6ed] border border-[#c5a059]/30 p-4 mb-4">
                             <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-semibold mb-1">
-                              Route Price
+                              {tTransport("selectedRouteFare")}
                             </p>
                             <p className="text-2xl sm:text-3xl font-extrabold text-zinc-900">
                               {routePrice}{" "}
                               <span className="text-sm text-[#9b762c] font-bold">
-                                SAR
+                                {tCommon("sar")}
                               </span>
                             </p>
                             <p
@@ -253,12 +256,12 @@ export default function TransportFleetSection() {
                         ) : (
                           <div className="mb-4">
                             <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-semibold mb-1">
-                              Starting From
+                              {tCommon("startingFrom")}
                             </p>
                             <p className="text-2xl sm:text-3xl font-extrabold text-zinc-900">
                               {car.startingPriceSar}{" "}
                               <span className="text-sm text-[#9b762c] font-bold">
-                                SAR
+                                {tCommon("sar")}
                               </span>
                             </p>
                           </div>
@@ -269,7 +272,7 @@ export default function TransportFleetSection() {
                           href={detailUrl}
                           className="w-full py-3 bg-[#c5a059] hover:bg-[#b08c47] text-white text-center font-bold tracking-[0.14em] uppercase text-xs transition-all flex items-center justify-center gap-2"
                         >
-                          <span>View Full Rates &amp; Book</span>
+                          <span>{tCommon("viewDetails")}</span>
                           <FaArrowRight className="text-[10px]" />
                         </Link>
                         <a
@@ -279,7 +282,7 @@ export default function TransportFleetSection() {
                           className="w-full py-3 mt-2 bg-[#25D366] hover:bg-[#20ba5a] text-white text-center font-bold tracking-[0.14em] uppercase text-xs transition-all flex items-center justify-center gap-2"
                         >
                           <FaWhatsapp className="text-sm" />
-                          <span>Book via WhatsApp</span>
+                          <span>{tCommon("bookOnWhatsapp")}</span>
                         </a>
                       </div>
                     </div>

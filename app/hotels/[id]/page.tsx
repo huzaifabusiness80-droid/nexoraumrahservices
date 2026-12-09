@@ -7,6 +7,8 @@ import Footer from "@/components/Footer";
 import ServiceImageGallery from "@/components/ServiceImageGallery";
 import ServiceReviewsSection from "@/components/ServiceReviewsSection";
 import BookServiceModal from "@/components/BookServiceModal";
+import TranslatedText from "@/components/TranslatedText";
+import { TranslatedMessage } from "@/components/TranslatedMessage";
 import prisma from "@/lib/prisma";
 import { allHotels } from "@/lib/data/hotelData";
 import {
@@ -410,16 +412,16 @@ export default async function HotelDetailPage({ params, searchParams }: Props) {
                 </div>
                 <div className="px-2">
                   <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
-                    {hasPrice ? (isDateFiltered ? "Rate for Dates" : "Starting From") : "Tariff Status"}
+                    {hasPrice ? (isDateFiltered ? <TranslatedMessage namespace="hotels" messageKey="checkIn" /> : <TranslatedMessage namespace="common" messageKey="startingFrom" />) : <TranslatedMessage namespace="common" messageKey="contactForPricing" />}
                   </span>
                   <p className="text-xs sm:text-sm font-extrabold text-zinc-900 flex items-center justify-center gap-1 mt-1">
                     {hasPrice ? (
                       <>
                         <span className="text-sm font-black text-[#c5a059]">{hotel.startingPrice}</span>
-                        <span className="text-[10px] text-zinc-500 uppercase">SAR / Nt</span>
+                        <span className="text-[10px] text-zinc-500 uppercase"><TranslatedMessage namespace="common" messageKey="sar" /> / <TranslatedMessage namespace="common" messageKey="perNight" /></span>
                       </>
                     ) : (
-                      <span className="text-amber-800 text-xs font-semibold">Contact for Quote</span>
+                      <span className="text-amber-800 text-xs font-semibold"><TranslatedMessage namespace="common" messageKey="contactForPricing" /></span>
                     )}
                   </p>
                 </div>
@@ -434,7 +436,7 @@ export default async function HotelDetailPage({ params, searchParams }: Props) {
                 Verified Hotel Tariff
               </span>
               <h2 className="text-xl font-extrabold text-zinc-900 uppercase">
-                Reserve {hotel.name}
+                <TranslatedText text={hotel.name} />
               </h2>
               <p className="text-xs text-zinc-500 mt-1">
                 Official agency rates in Saudi Riyals (SAR). Complete hotel reservations with partner confirmation.
@@ -482,13 +484,13 @@ export default async function HotelDetailPage({ params, searchParams }: Props) {
               {hasPrice ? (
                 <div>
                   <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
-                    {isDateFiltered ? "Calculated Starting Rate" : "Standard Starting Rate"}
+                    <TranslatedMessage namespace="common" messageKey="startingFrom" />
                   </span>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className="text-3xl font-extrabold text-zinc-900 tracking-tight">
-                      SAR {hotel.startingPrice}
+                      <TranslatedMessage namespace="common" messageKey="sar" /> {hotel.startingPrice}
                     </span>
-                    <span className="text-xs text-zinc-500 uppercase font-semibold">/ Night</span>
+                    <span className="text-xs text-zinc-500 uppercase font-semibold">/ <TranslatedMessage namespace="common" messageKey="perNight" /></span>
                   </div>
 
                   {isDateFiltered && (

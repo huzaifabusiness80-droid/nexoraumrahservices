@@ -7,6 +7,8 @@ import Footer from "@/components/Footer";
 import ServiceImageGallery from "@/components/ServiceImageGallery";
 import ServiceReviewsSection from "@/components/ServiceReviewsSection";
 import BookServiceModal from "@/components/BookServiceModal";
+import TranslatedText from "@/components/TranslatedText";
+import { TranslatedMessage } from "@/components/TranslatedMessage";
 import prisma from "@/lib/prisma";
 import {
   FaWhatsapp,
@@ -270,7 +272,7 @@ export default async function CarRentalDetailPage({ params }: Props) {
             {!isContactPrice && (
               <div className="bg-white border border-gray-200/90 rounded-xl p-6 sm:p-7 shadow-2xs">
                 <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-2">
-                  Rental Rates &amp; Packages
+                  <TranslatedText text={car.name} />
                 </h2>
                 <p className="text-xs text-gray-500 mb-5">
                   Official fixed rates configured for {car.name}.

@@ -8,6 +8,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import prisma from "@/lib/prisma";
 import { getBlogReadingTime, parseBlogContent } from "@/lib/blog";
+import TranslatedText from "@/components/TranslatedText";
+import { TranslatedMessage } from "@/components/TranslatedMessage";
 
 interface BlogPageProps {
   params: Promise<{ slug: string }>;
@@ -94,23 +96,23 @@ async function BlogArticleContent({ params }: BlogPageProps) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd }} />
       <div className="border-b border-zinc-200 bg-white py-3">
         <nav aria-label="Breadcrumb" className="mx-auto flex max-w-5xl items-center gap-2 px-4 text-xs text-zinc-500 sm:px-6 lg:px-8">
-          <Link href="/" className="hover:text-zinc-900">Home</Link>
+          <Link href="/" className="hover:text-zinc-900"><TranslatedMessage namespace="nav" messageKey="home" /></Link>
           <span aria-hidden="true">/</span>
-          <Link href="/blogs" className="hover:text-zinc-900">Travel Guides</Link>
+          <Link href="/blogs" className="hover:text-zinc-900"><TranslatedMessage namespace="nav" messageKey="blogs" /></Link>
           <span aria-hidden="true">/</span>
-          <span className="truncate font-semibold text-zinc-800">{post.title}</span>
+          <span className="truncate font-semibold text-zinc-800"><TranslatedText text={post.title} /></span>
         </nav>
       </div>
       <main className="flex-1 bg-white">
         <article className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <header className="mx-auto max-w-3xl">
             <Link href="/blogs" className="text-xs font-bold uppercase tracking-widest text-[#9b762c] hover:text-zinc-900">
-              {post.category}
+              <TranslatedText text={post.category} />
             </Link>
             <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-zinc-950 sm:text-4xl lg:text-5xl">
-              {post.title}
+              <TranslatedText text={post.title} />
             </h1>
-            <p className="mt-5 text-base leading-relaxed text-zinc-600 sm:text-lg">{post.excerpt}</p>
+            <p className="mt-5 text-base leading-relaxed text-zinc-600 sm:text-lg"><TranslatedText text={post.excerpt} /></p>
             <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-zinc-100 py-4 text-xs text-zinc-500">
               <span className="font-semibold text-zinc-800">{post.author}</span>
               {post.publishedAt && (

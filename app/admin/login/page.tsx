@@ -12,8 +12,12 @@ import {
   FaEye,
   FaEyeSlash,
 } from "react-icons/fa";
+import LanguageThemeSwitchers from "@/components/LanguageThemeSwitchers";
+import BrandLogo from "@/components/BrandLogo";
+import { useTranslations } from "next-intl";
 
 export default function AdminLoginPage() {
+  const tAdmin = useTranslations("admin");
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,15 +53,16 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-white text-zinc-900 flex flex-col justify-center items-center px-4 py-12 font-sans">
+    <div className="min-h-screen w-full bg-white dark:bg-black text-zinc-900 dark:text-zinc-100 flex flex-col justify-center items-center px-4 py-12 font-sans relative">
+      <div className="absolute top-4 end-4">
+        <LanguageThemeSwitchers compact />
+      </div>
       <div className="w-full max-w-md">
         
         {/* Brand Header */}
         <div className="text-center mb-8">
           <Link href="/" className="inline-block mb-4">
-            <Image
-              src="/images/nexora-journeys-logo-cropped.png"
-              alt="Nexora Journeys"
+            <BrandLogo
               width={200}
               height={70}
               className="h-14 w-auto mx-auto object-contain"
@@ -65,10 +70,10 @@ export default function AdminLoginPage() {
             />
           </Link>
           <h1 className="text-xl sm:text-2xl font-extrabold text-zinc-900 uppercase tracking-wider">
-            Admin Portal
+            {tAdmin("loginTitle")}
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 mt-1">
-            Sign in to manage services, fleet pricing, and reservations
+            {tAdmin("loginSubtitle")}
           </p>
         </div>
 

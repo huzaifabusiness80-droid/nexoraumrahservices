@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EcommerceCardImage from "@/components/EcommerceCardImage";
+import TranslatedText from "@/components/TranslatedText";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
 import { FaCheck, FaClock, FaArrowRight, FaSpinner, FaWhatsapp } from "react-icons/fa";
@@ -23,6 +25,8 @@ interface SafariPackage {
 
 export default function UaeDesertSafariPage() {
   const targetPhone = "447882749006";
+  const tSafari = useTranslations("pages.desertSafari");
+  const tCommon = useTranslations("common");
   const [safaris, setSafaris] = useState<SafariPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -65,13 +69,13 @@ export default function UaeDesertSafariPage() {
         </div>
         <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <span className="inline-block px-3 py-1 bg-[#c5a059] text-black text-[11px] font-bold uppercase tracking-widest mb-3">
-            Authentic Arabian Desert Adventures
+            {tSafari("badge")}
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight uppercase mb-4">
-            UAE Desert Safari Experiences
+            {tSafari("title")}
           </h1>
           <p className="text-zinc-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            Red dune bashing, majestic desert sunsets, camel treks, and 5-star international BBQ buffets under the Arabian stars.
+            {tSafari("subtitle")}
           </p>
         </div>
       </section>
@@ -140,10 +144,10 @@ export default function UaeDesertSafariPage() {
                         <FaClock className="text-[#c5a059]" /> {pkg.timing}
                       </span>
                       <h3 className="text-xl font-extrabold text-zinc-900 uppercase tracking-tight mb-2">
-                        {pkg.title}
+                        <TranslatedText text={pkg.title} />
                       </h3>
                       <p className="text-xs text-zinc-600 leading-relaxed mb-5">
-                        {pkg.description}
+                        <TranslatedText text={pkg.description} />
                       </p>
 
                       <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-900 mb-3 pb-1 border-b border-zinc-100">
@@ -165,7 +169,7 @@ export default function UaeDesertSafariPage() {
                       href={`/tours/${pkg.slug}`}
                       className="w-full py-2.5 bg-[#c5a059] hover:bg-[#b08c47] text-white text-center font-bold tracking-[0.16em] uppercase text-xs transition-all flex items-center justify-center gap-2 shadow-sm"
                     >
-                      <span>View Details</span>
+                      <span>{tCommon("viewDetails")}</span>
                       <FaArrowRight className="text-xs" />
                     </Link>
                     <a
@@ -175,7 +179,7 @@ export default function UaeDesertSafariPage() {
                       className="w-full py-2.5 bg-[#25D366] hover:bg-[#20ba5a] text-white text-center font-bold tracking-[0.16em] uppercase text-xs transition-all flex items-center justify-center gap-2 shadow-sm"
                     >
                       <FaWhatsapp className="text-sm" />
-                      <span>Book on WhatsApp</span>
+                      <span>{tCommon("bookOnWhatsapp")}</span>
                     </a>
                   </div>
                 </div>

@@ -7,6 +7,8 @@ import Footer from "@/components/Footer";
 import ServiceImageGallery from "@/components/ServiceImageGallery";
 import ServiceReviewsSection from "@/components/ServiceReviewsSection";
 import BookServiceModal from "@/components/BookServiceModal";
+import TranslatedText from "@/components/TranslatedText";
+import { TranslatedMessage } from "@/components/TranslatedMessage";
 import prisma from "@/lib/prisma";
 import { uaeTours, UaeTourItem } from "@/lib/data/tourData";
 import { FaWhatsapp, FaMapMarkerAlt, FaClock, FaCheck, FaCar, FaShieldAlt, FaArrowLeft } from "react-icons/fa";
@@ -173,7 +175,7 @@ export default async function TourDetailPage({ params }: Props) {
                     <FaClock /> {tour.duration}
                   </span>
                   <h1 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight">
-                    {tour.title}
+                    <TranslatedText text={tour.title} />
                   </h1>
                 </>
               }
@@ -185,7 +187,7 @@ export default async function TourDetailPage({ params }: Props) {
                 Experience Overview
               </h2>
               <p className="text-zinc-700 text-xs sm:text-sm leading-relaxed mb-6">
-                {tour.overview}
+                <TranslatedText text={tour.overview} />
               </p>
 
               {/* Highlights */}
@@ -223,7 +225,7 @@ export default async function TourDetailPage({ params }: Props) {
                 Transparent All-Inclusive Rate
               </span>
               <h2 className="text-xl font-extrabold uppercase text-zinc-900 mb-1">
-                {tour.title}
+                <TranslatedText text={tour.title} />
               </h2>
               <p className="text-xs text-zinc-500">
                 Instant confirmation with direct hotel transfers in Dubai.
@@ -233,10 +235,10 @@ export default async function TourDetailPage({ params }: Props) {
             {/* Price Box */}
             <div className="p-4 border border-[#c5a059]/40 bg-[#fdfbf6] text-center">
               <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
-                {tour.category === "city-tour" ? "Private Vehicle Price" : "Total Experience Price"}
+                <TranslatedMessage namespace="common" messageKey="startingFrom" />
               </span>
               <div className="text-3xl font-black text-zinc-950 mt-1">
-                {tour.priceAed} <span className="text-sm text-[#9b762c] font-bold">AED</span>
+                {tour.priceAed} <span className="text-sm text-[#9b762c] font-bold"><TranslatedMessage namespace="common" messageKey="aed" /></span>
               </div>
               <span className="text-[11px] text-zinc-500 block mt-1">
                 {tour.category === "city-tour"

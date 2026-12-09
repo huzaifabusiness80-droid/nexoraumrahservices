@@ -1,7 +1,9 @@
 "use client";
 
 import { FaCalendarAlt, FaPlus, FaTrash } from "react-icons/fa";
+import { useTranslations } from "next-intl";
 import { HOTEL_STANDARD_ROOM_CATEGORIES } from "@/lib/hotelPricing";
+import { translateDbTerm } from "@/lib/dbTranslations";
 
 export interface AdminHotelCategoryRate {
   roomType: string;
@@ -187,6 +189,9 @@ export default function HotelRoomsAndPricingSection({
   blocks,
   setBlocks,
 }: HotelRoomsAndPricingSectionProps) {
+  const tAdmin = useTranslations("admin");
+  const tCommon = useTranslations("common");
+  const tDb = useTranslations("dbTerms");
   const handleAddPricePeriod = () => {
     setBlocks((prev) => [...prev, createEmptyPricePeriodBlock()]);
   };
@@ -232,10 +237,10 @@ export default function HotelRoomsAndPricingSection({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-100 pb-4">
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-900">
-            3. Room Categories &amp; Rate Tariff
+            {tAdmin("roomCategoriesTitle")}
           </h2>
           <p className="text-xs text-zinc-500 mt-0.5">
-            Set travel date ranges and room-wise nightly rates in SAR. Click Add Price Period + to add more date ranges.
+            {tAdmin("roomCategoriesSub")}
           </p>
         </div>
 
@@ -244,7 +249,7 @@ export default function HotelRoomsAndPricingSection({
           onClick={handleAddPricePeriod}
           className="px-4 py-2 bg-[#c5a059] hover:bg-[#b08c47] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto shrink-0 shadow-xs"
         >
-          <span>Add Price Period</span>
+          <span>{tAdmin("addPricePeriod")}</span>
           <FaPlus className="text-[10px]" />
         </button>
       </div>
@@ -274,7 +279,7 @@ export default function HotelRoomsAndPricingSection({
                 <div className="flex items-center gap-2">
                   <FaCalendarAlt className="text-[#c5a059] text-xs" />
                   <span className="text-xs font-semibold uppercase tracking-wider text-zinc-800">
-                    Price Period #{blockIndex + 1}
+                    {tAdmin("pricePeriodIndex", { index: blockIndex + 1 })}
                   </span>
                 </div>
 
@@ -283,10 +288,10 @@ export default function HotelRoomsAndPricingSection({
                     type="button"
                     onClick={() => handleRemovePricePeriod(block.id)}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-red-600 bg-red-50 hover:bg-red-100 transition-colors cursor-pointer"
-                    title="Remove Price Period"
+                    title={tCommon("remove")}
                   >
                     <FaTrash className="text-[10px]" />
-                    <span>Remove</span>
+                    <span>{tCommon("remove")}</span>
                   </button>
                 )}
               </div>
@@ -295,7 +300,7 @@ export default function HotelRoomsAndPricingSection({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
-                    Valid From:
+                    {tAdmin("validFrom")}
                   </label>
                   <input
                     type="date"
@@ -310,7 +315,7 @@ export default function HotelRoomsAndPricingSection({
 
                 <div>
                   <label className="block text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
-                    Valid Until:
+                    {tAdmin("validUntil")}
                   </label>
                   <input
                     type="date"
@@ -336,13 +341,13 @@ export default function HotelRoomsAndPricingSection({
                         {idx + 1}-
                       </span>
                       <span className="text-xs font-medium text-zinc-900">
-                        {item.roomType}
+                        {translateDbTerm(tDb, item.roomType)}
                       </span>
                     </div>
 
                     <div className="sm:col-span-3 flex items-center gap-1.5">
                       <span className="text-[11px] font-medium text-zinc-500">
-                        Capacity:
+                        {tAdmin("capacityLabel")}
                       </span>
                       <span className="inline-flex items-center px-2 py-0.5 rounded bg-zinc-100 text-xs font-semibold text-zinc-800">
                         {item.capacity}
@@ -351,7 +356,7 @@ export default function HotelRoomsAndPricingSection({
 
                     <div className="sm:col-span-4 flex items-center gap-2">
                       <label className="text-[11px] font-semibold text-zinc-600 shrink-0">
-                        Rate:
+                        {tAdmin("rateLabel")}
                       </label>
                       <input
                         type="number"

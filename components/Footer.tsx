@@ -4,19 +4,23 @@ import Link from "next/link";
 import Image from "next/image";
 import { FaWhatsapp, FaFacebookF, FaInstagram, FaClock, FaShieldAlt, FaMapMarkerAlt } from "react-icons/fa";
 import { FaTiktok } from "react-icons/fa6";
+import { useTranslations } from "next-intl";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function Footer() {
+  const tFooter = useTranslations("footer");
+  const tNav = useTranslations("nav");
   return (
     <>
-      {/* 1. Official Brand Divisions Strip (Clean Luxury White Bar) */}
-      <section className="w-full bg-white border-t border-b border-zinc-200 py-10 sm:py-12 font-sans">
+      {/* 1. Official Brand Divisions Strip */}
+      <section className="w-full bg-white dark:bg-black border-t border-b border-zinc-200 dark:border-zinc-800 py-10 sm:py-12 font-sans">
         <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8">
           
           {/* Subtle Section Title */}
           <div className="flex items-center justify-center gap-3 sm:gap-4 mb-6 sm:mb-8">
             <div className="h-[1px] w-12 sm:w-20 bg-gradient-to-r from-transparent to-[#c5a059]" />
             <span className="text-[11px] sm:text-xs font-bold text-zinc-500 tracking-[0.25em] uppercase text-center">
-              Our Official Divisions &amp; Group Network
+              {tFooter("divisionsHeading")}
             </span>
             <div className="h-[1px] w-12 sm:w-20 bg-gradient-to-l from-transparent to-[#c5a059]" />
           </div>
@@ -72,7 +76,7 @@ export default function Footer() {
       </section>
 
       {/* 2. Main Executive Dark Footer */}
-      <footer className="w-full bg-[#0d1017] text-white pt-16 sm:pt-20 pb-12 font-sans">
+      <footer className="w-full bg-[#0d1017] dark:bg-black text-white pt-16 sm:pt-20 pb-12 font-sans border-t border-transparent dark:border-zinc-800">
         <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8">
           
           {/* Main 4-Column Grid */}
@@ -81,23 +85,22 @@ export default function Footer() {
             {/* Col 1: Brand & Bio (4 cols) */}
             <div className="lg:col-span-4 space-y-6">
               <Link href="/" className="inline-block transition-transform hover:scale-105">
-                <Image
-                  src="/images/nexora-journeys-logo-cropped.png"
-                  alt="Nexora Journeys"
+                <BrandLogo
                   width={240}
                   height={85}
-                  className="h-16 sm:h-20 w-auto object-contain brightness-105"
+                  forceDarkLogo
+                  className="h-16 sm:h-20 w-auto object-contain"
                 />
               </Link>
 
               <p className="text-zinc-300 text-sm sm:text-base leading-relaxed max-w-sm">
-                Nexora Journeys is a licensed Umrah ground operator and executive travel concierge providing private chauffeur transfers, verified seasonal hotel tariffs, and guided holy excursions across Saudi Arabia and the UAE.
+                {tFooter("bio")}
               </p>
 
               {/* Trust Badge */}
               <div className="flex items-center gap-2.5 text-xs text-[#c5a059] font-semibold tracking-wider uppercase">
                 <FaShieldAlt className="text-sm shrink-0" />
-                <span>Licensed Pilgrimage Ground Operator</span>
+                <span>{tFooter("licensed")}</span>
               </div>
 
               {/* Social Channels */}
@@ -146,33 +149,33 @@ export default function Footer() {
 
             {/* Col 2: Umrah Pilgrimage Services (3 cols) */}
             <div className="lg:col-span-3 space-y-5">
-              <h4 className="text-sm sm:text-base font-extrabold text-white tracking-widest uppercase border-l-2 border-[#c5a059] pl-3">
-                Umrah Services
+              <h4 className="text-sm sm:text-base font-extrabold text-white tracking-widest uppercase border-s-2 border-[#c5a059] ps-3">
+                {tNav("transport")} &amp; {tNav("hotels")}
               </h4>
               <ul className="space-y-3.5 text-sm sm:text-[15px] text-zinc-300 font-medium">
                 <li>
-                  <Link href="/services/umrah-transport" className="hover:text-[#c5a059] hover:translate-x-1 inline-block transition-all">
-                    Umrah Transport Fleet
+                  <Link href="/services/umrah-transport" className="hover:text-[#c5a059] inline-block transition-all">
+                    {tNav("transport")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/services/umrah-hotels" className="hover:text-[#c5a059] hover:translate-x-1 inline-block transition-all">
-                    Makkah &amp; Madinah Hotels
+                  <Link href="/services/umrah-hotels" className="hover:text-[#c5a059] inline-block transition-all">
+                    {tNav("hotels")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/services/umrah-ziyarat" className="hover:text-[#c5a059] hover:translate-x-1 inline-block transition-all">
-                    Umrah Ziyarat Tours
+                  <Link href="/services/umrah-ziyarat" className="hover:text-[#c5a059] inline-block transition-all">
+                    {tNav("ziyarat")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/about" className="hover:text-[#c5a059] hover:translate-x-1 inline-block transition-all">
-                    About Nexora Journeys
+                  <Link href="/about" className="hover:text-[#c5a059] inline-block transition-all">
+                    {tNav("about")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="hover:text-[#c5a059] hover:translate-x-1 inline-block transition-all">
-                    24/7 Dispatch Desk
+                  <Link href="/contact" className="hover:text-[#c5a059] inline-block transition-all">
+                    {tNav("contact")}
                   </Link>
                 </li>
               </ul>
@@ -180,38 +183,38 @@ export default function Footer() {
 
             {/* Col 3: Travels & Tourism Services (2 cols) */}
             <div className="lg:col-span-2 space-y-5">
-              <h4 className="text-sm sm:text-base font-extrabold text-white tracking-widest uppercase border-l-2 border-[#c5a059] pl-3">
-                Travels &amp; Tourism
+              <h4 className="text-sm sm:text-base font-extrabold text-white tracking-widest uppercase border-s-2 border-[#c5a059] ps-3">
+                {tNav("cityTours")}
               </h4>
               <ul className="space-y-3.5 text-sm sm:text-[15px] text-zinc-300 font-medium">
                 <li>
-                  <Link href="/services/uae-city-tours" className="hover:text-[#c5a059] hover:translate-x-1 inline-block transition-all">
-                    Tours &amp; Tourism
+                  <Link href="/services/uae-city-tours" className="hover:text-[#c5a059] inline-block transition-all">
+                    {tNav("cityTours")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/services/uae-desert-safari" className="hover:text-[#c5a059] hover:translate-x-1 inline-block transition-all">
-                    Desert Safari
+                  <Link href="/services/uae-desert-safari" className="hover:text-[#c5a059] inline-block transition-all">
+                    {tNav("desertSafari")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/services/uae-car-rental" className="hover:text-[#c5a059] hover:translate-x-1 inline-block transition-all">
-                    Car Rental
+                  <Link href="/services/uae-car-rental" className="hover:text-[#c5a059] inline-block transition-all">
+                    {tNav("carRental")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/blogs" className="hover:text-[#c5a059] hover:translate-x-1 inline-block transition-all">
-                    Travel Guides &amp; Blogs
+                  <Link href="/blogs" className="hover:text-[#c5a059] inline-block transition-all">
+                    {tNav("blogs")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/terms" className="hover:text-[#c5a059] hover:translate-x-1 inline-block transition-all">
-                    Terms &amp; Conditions
+                  <Link href="/terms" className="hover:text-[#c5a059] inline-block transition-all">
+                    {tFooter("termsAndPolicies")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/privacy-policy" className="hover:text-[#c5a059] hover:translate-x-1 inline-block transition-all">
-                    Privacy Policy
+                  <Link href="/privacy-policy" className="hover:text-[#c5a059] inline-block transition-all">
+                    {tFooter("privacyPolicy")}
                   </Link>
                 </li>
               </ul>
@@ -219,8 +222,8 @@ export default function Footer() {
 
             {/* Col 4: 24/7 Operations & Direct Support Desk (3 cols) */}
             <div className="lg:col-span-3 space-y-5">
-              <h4 className="text-sm sm:text-base font-extrabold text-white tracking-widest uppercase border-l-2 border-[#c5a059] pl-3">
-                24/7 Ground Desk
+              <h4 className="text-sm sm:text-base font-extrabold text-white tracking-widest uppercase border-s-2 border-[#c5a059] ps-3">
+                {tFooter("saudiDesk")}
               </h4>
 
               <div className="space-y-3 text-sm sm:text-[15px]">
@@ -316,7 +319,7 @@ export default function Footer() {
               <div className="pt-1">
                 <div className="flex items-center gap-2 text-xs text-zinc-400 mb-3">
                   <FaClock className="text-[#c5a059]" />
-                  <span>Available 24/7, 365 days for airport &amp; intercity transfers</span>
+                  <span>{tFooter("hoursText")}</span>
                 </div>
 
                 <a
@@ -326,7 +329,7 @@ export default function Footer() {
                   className="w-full py-3.5 bg-[#c5a059] hover:bg-[#b08c47] text-white text-xs sm:text-sm font-bold tracking-[0.14em] uppercase transition-all duration-200 inline-flex items-center justify-center gap-2 shadow-sm"
                 >
                   <FaWhatsapp className="text-base" />
-                  <span>Instant Booking Chat</span>
+                  <span>{tFooter("instantChat")}</span>
                 </a>
               </div>
             </div>
@@ -335,24 +338,24 @@ export default function Footer() {
 
           {/* Bottom Copyright & Legal Links */}
           <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-sm text-zinc-400 gap-4">
-            <p className="text-center sm:text-left">
-              &copy; 2025 Nexora Journeys. All Rights Reserved. Serving the Guests of Ar-Rahman.
+            <p className="text-center sm:text-start">
+              &copy; 2026 Nexora Journeys. {tFooter("copyright")}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-zinc-400">
               <Link href="/about" className="hover:text-[#c5a059] transition-colors">
-                About Us
+                {tNav("about")}
               </Link>
               <span>•</span>
               <Link href="/contact" className="hover:text-[#c5a059] transition-colors">
-                Contact
+                {tNav("contact")}
               </Link>
               <span>•</span>
               <Link href="/terms" className="hover:text-[#c5a059] transition-colors">
-                Terms &amp; Policies
+                {tFooter("termsAndPolicies")}
               </Link>
               <span>•</span>
               <Link href="/privacy-policy" className="hover:text-[#c5a059] transition-colors">
-                Privacy Policy
+                {tFooter("privacyPolicy")}
               </Link>
             </div>
           </div>

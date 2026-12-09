@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FaSearch } from "react-icons/fa";
 import { searchPages } from "@/lib/data/siteSearch";
+import { useTranslations } from "next-intl";
 
 interface HeaderSearchProps {
   className?: string;
@@ -14,6 +15,7 @@ export default function HeaderSearch({ className = "" }: HeaderSearchProps) {
   const router = useRouter();
   const inputId = useId();
   const [query, setQuery] = useState("");
+  const tNav = useTranslations("nav");
   const results = query.trim() ? searchPages(query).slice(0, 5) : [];
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
@@ -42,23 +44,23 @@ export default function HeaderSearch({ className = "" }: HeaderSearchProps) {
           name="q"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search destinations..."
+          placeholder={tNav("searchPlaceholder")}
           autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent text-sm text-zinc-900 outline-none placeholder:text-zinc-400"
+          className="min-w-0 flex-1 bg-transparent text-sm text-zinc-900 dark:text-zinc-100 outline-none placeholder:text-zinc-400"
         />
         <button
           type="submit"
-          aria-label="Search"
-          className="shrink-0 text-xs font-semibold text-[#9b783b] transition hover:text-black"
+          aria-label={tNav("searchLabel")}
+          className="shrink-0 text-xs font-semibold text-[#9b783b] transition hover:text-black dark:hover:text-white"
         >
-          Search
+          {tNav("searchLabel")}
         </button>
       </form>
 
       {query.trim() && (
-        <div className="absolute left-0 right-0 top-full z-[60] mt-2 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl">
-          <div className="border-b border-zinc-100 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
-            {results.length ? "Suggested destinations" : "No exact matches"}
+        <div className="absolute left-0 right-0 top-full z-[60] mt-2 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-black shadow-xl">
+          <div className="border-b border-zinc-100 dark:border-zinc-800 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+            {results.length ? tNav("suggestedDestinations") : tNav("noExactMatches")}
           </div>
           {results.length ? (
             <ul>

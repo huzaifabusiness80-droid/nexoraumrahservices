@@ -1,60 +1,128 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { Language, translations, TranslationSchema } from "@/lib/translations";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { NextIntlClientProvider } from "next-intl";
+import { useRouter } from "next/navigation";
+import {
+  AppLocale,
+  DEFAULT_LOCALE,
+  LOCALE_COOKIE_NAME,
+  LOCALE_STORAGE_KEY,
+  LOCALES,
+  isRtlLocale,
+  isValidLocale,
+} from "@/i18n/config";
+import { translations, TranslationSchema } from "@/lib/translations";
+import { UI_STRINGS, UIStrings } from "@/lib/i18n";
+
+import enMessages from "@/messages/en.json";
+import arMessages from "@/messages/ar.json";
+import urMessages from "@/messages/ur.json";
+import hiMessages from "@/messages/hi.json";
+import idMessages from "@/messages/id.json";
+
+export type Language = AppLocale;
+
+const MESSAGES_MAP: Record<AppLocale, typeof enMessages> = {
+  en: enMessages,
+  ar: arMessages,
+  ur: urMessages,
+  hi: hiMessages,
+  id: idMessages,
+};
 
 interface LanguageContextType {
-  language: Language;
+  language: AppLocale;
+  locale: AppLocale;
   isRtl: boolean;
   t: TranslationSchema;
-  setLanguage: (lang: Language) => void;
+  ui: UIStrings;
+  setLanguage: (lang: AppLocale) => void;
   toggleLanguage: () => void;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+function applyLocaleToDocument(lang: AppLocale) {
+  if (typeof document === "undefined") return;
+  const dir = isRtlLocale(lang) ? "rtl" : "ltr";
+  document.documentElement.dir = dir;
+  document.documentElement.lang = lang;
+  document.documentElement.setAttribute("data-lang", lang);
+}
+
+function readCookieLocale(): AppLocale | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${LOCALE_COOKIE_NAME}=`));
+  const val = match ? decodeURIComponent(match.split("=")[1] || "") : "";
+  return isValidLocale(val) ? val : null;
+}
+
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("en");
-  const [mounted, setMounted] = useState(false);
+  const router = useRouter();
+  const [language, setLanguageState] = useState<AppLocale>(DEFAULT_LOCALE);
 
   useEffect(() => {
-    const saved = localStorage.getItem("nexora_lang") as Language | null;
-    if (saved === "en" || saved === "ar") {
-      setLanguageState(saved);
-      document.documentElement.dir = saved === "ar" ? "rtl" : "ltr";
-      document.documentElement.lang = saved;
+    try {
+      const saved = localStorage.getItem(LOCALE_STORAGE_KEY);
+      const cookieLoc = readCookieLocale();
+      const initial = isValidLocale(saved)
+        ? saved
+        : cookieLoc ?? DEFAULT_LOCALE;
+      setLanguageState(initial);
+      applyLocaleToDocument(initial);
+    } catch {
+      applyLocaleToDocument(DEFAULT_LOCALE);
     }
-    setMounted(true);
   }, []);
 
-  const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("nexora_lang", lang);
-      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-      document.documentElement.lang = lang;
-    }
-  };
+  const setLanguage = useCallback(
+    (lang: AppLocale) => {
+      if (!isValidLocale(lang)) return;
+      setLanguageState(lang);
+      try {
+        localStorage.setItem(LOCALE_STORAGE_KEY, lang);
+        document.cookie = `${LOCALE_COOKIE_NAME}=${encodeURIComponent(lang)}; path=/; max-age=31536000; SameSite=Lax`;
+      } catch {
+        // ignore storage errors
+      }
+      applyLocaleToDocument(lang);
+      router.refresh();
+    },
+    [router]
+  );
 
-  const toggleLanguage = () => {
-    const nextLang = language === "en" ? "ar" : "en";
-    setLanguage(nextLang);
-  };
+  const toggleLanguage = useCallback(() => {
+    const nextIndex = (LOCALES.indexOf(language) + 1) % LOCALES.length;
+    setLanguage(LOCALES[nextIndex]);
+  }, [language, setLanguage]);
 
-  const isRtl = language === "ar";
-  const t = translations[language];
+  const isRtl = isRtlLocale(language);
+  const t = language === "ar" ? translations.ar : translations.en;
+  const ui = UI_STRINGS[language] || UI_STRINGS.en;
+  const activeMessages = MESSAGES_MAP[language] || enMessages;
 
   return (
     <LanguageContext.Provider
       value={{
         language,
+        locale: language,
         isRtl,
         t,
+        ui,
         setLanguage,
         toggleLanguage,
       }}
     >
-      {children}
+      <NextIntlClientProvider
+        locale={language}
+        messages={activeMessages}
+        timeZone="Asia/Riyadh"
+      >
+        {children}
+      </NextIntlClientProvider>
     </LanguageContext.Provider>
   );
 }

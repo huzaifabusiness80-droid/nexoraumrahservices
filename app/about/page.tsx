@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import LocalizedPageHero from "@/components/LocalizedPageHero";
+import { TranslatedMessage } from "@/components/TranslatedMessage";
 import {
   FaCheckCircle,
   FaShieldAlt,
@@ -36,29 +38,11 @@ export default function AboutUsPage() {
       <Header />
 
       {/* Hero Banner */}
-      <section className="relative w-full bg-zinc-950 py-16 sm:py-24 border-b border-zinc-800">
-        <div className="absolute inset-0 overflow-hidden opacity-30">
-          <Image
-            src="/images/hero/slide-2.jpg"
-            alt="About Nexora Journeys"
-            fill
-            sizes="100vw"
-            className="object-cover object-center"
-            priority
-          />
-        </div>
-        <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="inline-block px-4 py-1.5 bg-[#c5a059] text-black text-xs font-bold uppercase tracking-widest mb-3">
-            Honoring the Guests of Ar-Rahman
-          </span>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight uppercase mb-4">
-            About Nexora Journeys
-          </h1>
-          <p className="text-zinc-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            Founded with a sacred responsibility to provide seamless, peaceful, and transparent travel experiences for pilgrims visiting the Holy Sanctuaries of Makkah and Madinah.
-          </p>
-        </div>
-      </section>
+      <LocalizedPageHero
+        namespace="pages.about"
+        imageSrc="/images/hero/slide-2.jpg"
+        imageAlt="About Nexora Journeys"
+      />
 
       {/* Main Content */}
       <main className="max-w-[1560px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex-1 space-y-16">
@@ -67,16 +51,16 @@ export default function AboutUsPage() {
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-4">
             <span className="text-xs font-bold text-[#b58e45] uppercase tracking-wider block">
-              Our Vision &amp; Heritage
+              <TranslatedMessage namespace="pages.about" messageKey="visionTag" />
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-tight">
-              Elevating the Spiritual Pilgrimage with Dignity, Precision &amp; Care
+              <TranslatedMessage namespace="pages.about" messageKey="visionTitle" />
             </h2>
             <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-              Performing Umrah is a once-in-a-lifetime spiritual milestone. For too long, pilgrims have faced unpredictable airport taxis, hidden hotel surcharges, and unreliable transport arrangements that detract from their devotion.
+              <TranslatedMessage namespace="pages.about" messageKey="p1" />
             </p>
             <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-              <strong>Nexora Journeys</strong> was founded to solve this dilemma. By operating our own modern, air-conditioned vehicle fleet and partnering directly with 46 verified hotels in Makkah and Madinah, we guarantee fixed tariffs, punctual chauffeurs, and authentic hospitality every single mile.
+              <TranslatedMessage namespace="pages.about" messageKey="p2" />
             </p>
             <div className="pt-2 flex flex-wrap gap-4">
               <Link
@@ -106,10 +90,10 @@ export default function AboutUsPage() {
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-6">
               <div className="text-white">
                 <span className="text-xs font-bold text-[#e4be72] uppercase tracking-wider block">
-                  Trusted Partner
+                  <TranslatedMessage namespace="pages.about" messageKey="trustedPartner" />
                 </span>
                 <p className="text-base sm:text-lg font-bold">
-                  Serving Over 15,000 Pilgrims Across Pakistan, the GCC &amp; Worldwide
+                  <TranslatedMessage namespace="pages.about" messageKey="servingOver" />
                 </p>
               </div>
             </div>
@@ -120,13 +104,13 @@ export default function AboutUsPage() {
         <section className="bg-gray-50 border border-gray-200/80 rounded-2xl p-6 sm:p-10">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="text-xs font-bold text-[#b58e45] uppercase tracking-wider block mb-1">
-              Core Principles
+              <TranslatedMessage namespace="pages.about" messageKey="corePrinciples" />
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-              The Nexora Standard of Service
+              <TranslatedMessage namespace="pages.about" messageKey="standardTitle" />
             </h2>
             <p className="text-xs sm:text-sm text-gray-500 mt-2">
-              Every route, booking, and chauffeur is held to rigorous standards of excellence.
+              <TranslatedMessage namespace="pages.about" messageKey="standardSub" />
             </p>
           </div>
 
@@ -136,10 +120,10 @@ export default function AboutUsPage() {
                 <FaShieldAlt />
               </div>
               <h3 className="text-base font-bold text-gray-900 mb-2">
-                Fixed &amp; Honest Rates
+                <TranslatedMessage namespace="pages.about" messageKey="pillar1Title" />
               </h3>
               <p className="text-xs text-gray-500 leading-relaxed">
-                Zero haggling, zero hidden airport toll additions, and transparent official hotel tariff charts valid for the entire season.
+                <TranslatedMessage namespace="pages.about" messageKey="pillar1Desc" />
               </p>
             </div>
 
@@ -148,10 +132,10 @@ export default function AboutUsPage() {
                 <FaCar />
               </div>
               <h3 className="text-base font-bold text-gray-900 mb-2">
-                Modern Dedicated Fleet
+                <TranslatedMessage namespace="pages.about" messageKey="pillar2Title" />
               </h3>
               <p className="text-xs text-gray-500 leading-relaxed">
-                From executive Toyota Camrys and Hyundai Starias to VIP GMC Yukon XLs and luxury Coasters, all fully air-conditioned and immaculate.
+                <TranslatedMessage namespace="pages.about" messageKey="pillar2Desc" />
               </p>
             </div>
 
@@ -160,10 +144,10 @@ export default function AboutUsPage() {
                 <FaUsers />
               </div>
               <h3 className="text-base font-bold text-gray-900 mb-2">
-                Courteous Chauffeurs
+                <TranslatedMessage namespace="pages.about" messageKey="pillar3Title" />
               </h3>
               <p className="text-xs text-gray-500 leading-relaxed">
-                Respectful Muslim drivers who understand the sanctity of the journey, offering route guidance in Urdu, Arabic, and English.
+                <TranslatedMessage namespace="pages.about" messageKey="pillar3Desc" />
               </p>
             </div>
 
@@ -172,24 +156,24 @@ export default function AboutUsPage() {
                 <FaAward />
               </div>
               <h3 className="text-base font-bold text-gray-900 mb-2">
-                24/7 Ground Concierge
+                <TranslatedMessage namespace="pages.about" messageKey="pillar4Title" />
               </h3>
               <p className="text-xs text-gray-500 leading-relaxed">
-                Real human dispatch coordinators in Jeddah, Makkah, and Madinah ready to assist you any hour of the day or night.
+                <TranslatedMessage namespace="pages.about" messageKey="pillar4Desc" />
               </p>
             </div>
           </div>
         </section>
 
         {/* Key Statistics Bar */}
-        <section className="bg-slate-900 text-white rounded-2xl p-8 sm:p-12 shadow-lg">
+        <section className="bg-slate-900 dark:bg-zinc-950 border border-transparent dark:border-zinc-800 text-white rounded-2xl p-8 sm:p-12 shadow-lg">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
             <div className="pt-4 sm:pt-0">
               <span className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#e4be72] block">
                 15,000+
               </span>
               <span className="text-xs sm:text-sm text-slate-300 font-medium block mt-1">
-                Satisfied Pilgrims Served
+                <TranslatedMessage namespace="pages.about" messageKey="stat1" />
               </span>
             </div>
 
@@ -198,7 +182,7 @@ export default function AboutUsPage() {
                 46+
               </span>
               <span className="text-xs sm:text-sm text-slate-300 font-medium block mt-1">
-                Verified Hotels in Makkah &amp; Madinah
+                <TranslatedMessage namespace="pages.about" messageKey="stat2" />
               </span>
             </div>
 
@@ -207,7 +191,7 @@ export default function AboutUsPage() {
                 100%
               </span>
               <span className="text-xs sm:text-sm text-slate-300 font-medium block mt-1">
-                Punctuality &amp; Flight Tracking
+                <TranslatedMessage namespace="pages.about" messageKey="stat3" />
               </span>
             </div>
 
@@ -216,19 +200,19 @@ export default function AboutUsPage() {
                 24/7
               </span>
               <span className="text-xs sm:text-sm text-slate-300 font-medium block mt-1">
-                Live Ground Support Desks
+                <TranslatedMessage namespace="pages.about" messageKey="stat4" />
               </span>
             </div>
           </div>
         </section>
 
         {/* CTA Banner */}
-        <section className="bg-gradient-to-r from-[#faf6ed] to-[#f4ede0] border border-[#e8ce97] rounded-2xl p-8 sm:p-12 text-center">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-3">
-            Ready to Begin Your Sacred Journey?
+        <section className="bg-gradient-to-r from-[#faf6ed] to-[#f4ede0] dark:from-[#120e07] dark:to-[#0a0a0a] border border-[#e8ce97] dark:border-[#3d3118] rounded-2xl p-8 sm:p-12 text-center">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-zinc-100 mb-3">
+            <TranslatedMessage namespace="pages.about" messageKey="ctaTitle" />
           </h2>
-          <p className="text-xs sm:text-sm text-gray-600 max-w-xl mx-auto mb-6 leading-relaxed">
-            Let our experienced dispatch team take care of your airport arrival, hotel accommodation, and holy Ziyarat so you can focus entirely on your Ibadah.
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-zinc-300 max-w-xl mx-auto mb-6 leading-relaxed">
+            <TranslatedMessage namespace="pages.about" messageKey="ctaSub" />
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <a
@@ -238,13 +222,13 @@ export default function AboutUsPage() {
               className="py-3 px-6 bg-[#b58e45] hover:bg-[#9f7932] text-white text-xs sm:text-sm font-semibold rounded-md shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <FaWhatsapp className="text-base" />
-              <span>Contact Concierge on WhatsApp</span>
+              <span><TranslatedMessage namespace="pages.about" messageKey="ctaWhatsapp" /></span>
             </a>
             <Link
               href="/contact"
-              className="py-3 px-6 bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 text-xs sm:text-sm font-semibold rounded-md shadow-2xs transition-colors"
+              className="py-3 px-6 bg-white dark:bg-zinc-900 border border-gray-300 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 text-gray-800 dark:text-zinc-100 text-xs sm:text-sm font-semibold rounded-md shadow-2xs transition-colors"
             >
-              <span>View Contact Information</span>
+              <span><TranslatedMessage namespace="pages.about" messageKey="ctaContact" /></span>
             </Link>
           </div>
         </section>

@@ -3,6 +3,8 @@ import Image from "next/image";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ContactForm from "@/components/ContactForm";
+import LocalizedPageHero from "@/components/LocalizedPageHero";
+import { TranslatedMessage } from "@/components/TranslatedMessage";
 import {
   FaWhatsapp,
   FaMapMarkerAlt,
@@ -34,29 +36,11 @@ export default function ContactPage() {
       <Header />
 
       {/* Hero Banner */}
-      <section className="relative w-full bg-zinc-950 py-14 sm:py-18 border-b border-zinc-800">
-        <div className="absolute inset-0 overflow-hidden opacity-30">
-          <Image
-            src="/images/hero/slide-1.jpg"
-            alt="Contact Nexora Journeys"
-            fill
-            sizes="100vw"
-            className="object-cover object-center"
-            priority
-          />
-        </div>
-        <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="inline-block px-4 py-1.5 bg-[#c5a059] text-black text-xs font-bold uppercase tracking-widest mb-3 rounded-sm">
-            24/7 Guest Concierge Desk
-          </span>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight uppercase mb-3">
-            Contact Nexora Journeys
-          </h1>
-          <p className="text-zinc-300 text-xs sm:text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
-            Our dedicated dispatch team is on standby round-the-clock in Saudi Arabia and UAE to coordinate your Umrah transport, hotels, and holy Ziyarat.
-          </p>
-        </div>
-      </section>
+      <LocalizedPageHero
+        namespace="pages.contact"
+        imageSrc="/images/hero/slide-1.jpg"
+        imageAlt="Contact Nexora Journeys"
+      />
 
       {/* Main Content Area: Left Form + Right Map */}
       <main className="max-w-[1560px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-14 flex-1">
@@ -75,7 +59,7 @@ export default function ContactPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5 px-2">
                 <div>
                   <span className="text-[11px] font-bold text-[#b58e45] uppercase tracking-wider block">
-                    Kingdom Ground Operations
+                    <TranslatedMessage namespace="pages.contact" messageKey="opsTag" />
                   </span>
                   <h3 className="text-lg sm:text-xl font-bold text-gray-900 flex items-center gap-2">
                     <FaMapMarkerAlt className="text-[#b58e45] text-base shrink-0" />

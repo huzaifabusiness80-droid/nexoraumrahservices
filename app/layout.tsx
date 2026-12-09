@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import Script from "next/script";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import AIChatbot from "@/components/AIChatbot";
 import "./globals.css";
 
@@ -126,18 +127,47 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${poppins.variable} h-full antialiased`}>
+    <html lang="en" dir="ltr" suppressHydrationWarning className={`${poppins.variable} h-full antialiased`}>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var theme = localStorage.getItem("nexora_theme");
+                  var root = document.documentElement;
+                  if (theme === "dark") {
+                    root.classList.add("dark");
+                    root.setAttribute("data-theme", "dark");
+                    root.style.colorScheme = "dark";
+                  } else {
+                    root.classList.remove("dark");
+                    root.setAttribute("data-theme", "light");
+                    root.style.colorScheme = "light";
+                  }
+                  var lang = localStorage.getItem("nexora_lang");
+                  if (lang === "en" || lang === "ar" || lang === "ur" || lang === "hi" || lang === "id") {
+                    root.lang = lang;
+                    root.dir = (lang === "ar" || lang === "ur") ? "rtl" : "ltr";
+                    root.setAttribute("data-lang", lang);
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSchema) }}
         />
       </head>
-      <body className={`${poppins.className} min-h-full flex flex-col font-sans font-normal bg-white text-zinc-900 selection:bg-black selection:text-white`}>
-        <LanguageProvider>
-          {children}
-          <AIChatbot />
-        </LanguageProvider>
+      <body className={`${poppins.className} min-h-full flex flex-col font-sans font-normal bg-white dark:bg-black text-zinc-900 dark:text-zinc-100 selection:bg-black selection:text-white dark:selection:bg-[#c5a059] dark:selection:text-black`}>
+        <ThemeProvider>
+          <LanguageProvider>
+            {children}
+            <AIChatbot />
+          </LanguageProvider>
+        </ThemeProvider>
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-764F2YT93E"
           strategy="afterInteractive"

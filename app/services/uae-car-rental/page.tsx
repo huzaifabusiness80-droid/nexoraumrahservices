@@ -6,6 +6,8 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EcommerceCardImage from "@/components/EcommerceCardImage";
+import TranslatedText from "@/components/TranslatedText";
+import { useTranslations } from "next-intl";
 import {
   FaCar,
   FaGasPump,
@@ -60,6 +62,8 @@ const getCompanyKey = (brand: string) => {
 
 export default function UaeCarRentalPage() {
   const targetPhone = "447882749006";
+  const tCar = useTranslations("pages.carRental");
+  const tCommon = useTranslations("common");
   const [cars, setCars] = useState<RentalCar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -169,13 +173,13 @@ export default function UaeCarRentalPage() {
         </div>
         <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <span className="inline-block px-4 py-1.5 bg-[#c5a059] text-black text-xs font-bold uppercase tracking-widest mb-3">
-            Self-Drive &amp; Chauffeur Rentals
+            {tCar("badge")}
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight uppercase mb-3">
-            Car Rental Fleet
+            {tCar("title")}
           </h1>
           <p className="text-zinc-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            Hassle-free car rental in Dubai, Abu Dhabi, and Sharjah with transparent rates, zero hidden deposit deductions, and free airport delivery.
+            {tCar("subtitle")}
           </p>
         </div>
       </section>
@@ -184,7 +188,7 @@ export default function UaeCarRentalPage() {
         <div className="flex-1 flex items-center justify-center py-20">
           <div className="text-center">
             <FaSpinner className="animate-spin text-[#c5a059] text-3xl mx-auto mb-4" />
-            <p className="text-zinc-500 text-sm uppercase tracking-widest">Loading Fleet...</p>
+            <p className="text-zinc-500 text-sm uppercase tracking-widest">{tCar("loading")}</p>
           </div>
         </div>
       ) : error ? (
@@ -201,16 +205,16 @@ export default function UaeCarRentalPage() {
           <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
             <aside className="w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-24 self-start bg-white border border-zinc-200 rounded-lg p-5 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-bold text-zinc-900">Filter Vehicles</h2>
+                <h2 className="text-base font-bold text-zinc-900">{tCar("filterTitle")}</h2>
                 {(selectedTypes.length + selectedCompanies.length + Number(Boolean(selectedModel))) > 0 && (
                   <span className="text-[11px] font-semibold text-[#9b762c]">
-                    {selectedTypes.length + selectedCompanies.length + Number(Boolean(selectedModel))} active
+                    {selectedTypes.length + selectedCompanies.length + Number(Boolean(selectedModel))} {tCommon("active")}
                   </span>
                 )}
               </div>
 
               <fieldset className="py-3 border-t border-zinc-100">
-                <legend className="text-xs font-bold text-zinc-800 uppercase tracking-wider mb-2.5">Rental Car Type</legend>
+                <legend className="text-xs font-bold text-zinc-800 uppercase tracking-wider mb-2.5">{tCar("carType")}</legend>
                 <div className="space-y-2">
                   {carTypes.map(([typeKey, typeLabel]) => (
                     <label key={typeKey} className="flex items-center gap-2.5 text-sm text-zinc-600 hover:text-zinc-900 cursor-pointer">
@@ -228,7 +232,7 @@ export default function UaeCarRentalPage() {
               </fieldset>
 
               <fieldset className="py-3 border-t border-zinc-100">
-                <legend className="text-xs font-bold text-zinc-800 uppercase tracking-wider mb-2.5">Car Company</legend>
+                <legend className="text-xs font-bold text-zinc-800 uppercase tracking-wider mb-2.5">{tCar("brand")}</legend>
                 <div className="space-y-2">
                   {companies.map(([companyKey, companyLabel]) => (
                     <label key={companyKey} className="flex items-center gap-2.5 text-sm text-zinc-600 hover:text-zinc-900 cursor-pointer">
@@ -362,7 +366,7 @@ export default function UaeCarRentalPage() {
                             </div>
                             <Link href={detailUrl} className="group">
                               <h3 className="text-lg sm:text-xl font-bold text-zinc-900 group-hover:text-[#9b762c] transition-colors leading-snug">
-                                {car.name}
+                                <TranslatedText text={car.name} />
                               </h3>
                             </Link>
                             <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-3 text-xs text-zinc-600">
@@ -386,13 +390,13 @@ export default function UaeCarRentalPage() {
 
                         <div className="w-full md:w-48 lg:w-52 flex flex-row md:flex-col justify-between md:items-end border-t md:border-t-0 md:border-l border-zinc-100 pt-3 md:pt-0 md:pl-5 shrink-0 text-left md:text-right gap-4">
                           <div>
-                            <span className="text-xs text-zinc-500 font-medium block">Daily rate</span>
+                            <span className="text-xs text-zinc-500 font-medium block">{tCar("perDay")}</span>
                             <div className="text-xl sm:text-2xl font-black text-zinc-900 mt-0.5 tracking-tight">
                               {isContactPrice ? (
-                                <span className="text-base">Contact for price</span>
+                                <span className="text-base">{tCommon("contactForPricing")}</span>
                               ) : (
                                 <>
-                                  <span className="text-sm font-bold text-zinc-600 mr-1">AED</span>
+                                  <span className="text-sm font-bold text-zinc-600 mr-1">{tCommon("aed")}</span>
                                   {car.dailyPriceAed}
                                 </>
                               )}

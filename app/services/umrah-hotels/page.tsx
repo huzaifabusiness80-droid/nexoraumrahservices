@@ -6,6 +6,9 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EcommerceCardImage from "@/components/EcommerceCardImage";
+import TranslatedText from "@/components/TranslatedText";
+import { useTranslations } from "next-intl";
+import { translateDbTerm } from "@/lib/dbTranslations";
 import {
   formatHotelPriceValidity,
   formatHotelDate,
@@ -108,6 +111,10 @@ export default function UmrahHotelsPage() {
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const tHotels = useTranslations("hotels");
+  const tNav = useTranslations("nav");
+  const tCommon = useTranslations("common");
+  const tDb = useTranslations("dbTerms");
 
   // Initialize searchParams on mount
   useEffect(() => {
@@ -381,13 +388,13 @@ export default function UmrahHotelsPage() {
         </div>
         <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <span className="inline-block px-4 py-1.5 bg-[#c5a059] text-black text-xs font-bold uppercase tracking-widest mb-3">
-            Official Hotel Tariff
+            {tNav("hotels")}
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight uppercase mb-3">
-            Makkah &amp; Madinah Hotel Rates
+            {tHotels("pageTitle")}
           </h1>
           <p className="text-zinc-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            Your Trusted Partner for a Blessed Umrah Journey. Enter your travel dates below to view live calculated rates and seasonal pricing.
+            {tHotels("pageSubtitle")}
           </p>
         </div>
       </section>
@@ -402,7 +409,7 @@ export default function UmrahHotelsPage() {
             <div className="flex-1">
               <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-1.5 flex items-center gap-1.5">
                 <FaCalendarAlt className="text-[#b58e45] text-xs" />
-                <span>Check-in Date</span>
+                <span>{tHotels("checkIn")}</span>
               </label>
               <input
                 type="date"
@@ -417,7 +424,7 @@ export default function UmrahHotelsPage() {
             <div className="flex-1">
               <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-1.5 flex items-center gap-1.5">
                 <FaCalendarAlt className="text-[#b58e45] text-xs" />
-                <span>Check-out Date</span>
+                <span>{tHotels("checkOut")}</span>
               </label>
               <input
                 type="date"
@@ -433,9 +440,9 @@ export default function UmrahHotelsPage() {
               <button
                 type="button"
                 onClick={() => fetchHotels(checkIn, checkOut)}
-                className="flex-1 sm:flex-initial px-6 py-2.5 bg-zinc-900 hover:bg-[#c5a059] text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer shadow-2xs"
+                className="flex-1 sm:flex-initial px-6 py-2.5 bg-zinc-900 dark:bg-[#c5a059] hover:bg-[#c5a059] text-white dark:text-black text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer shadow-2xs"
               >
-                Apply Dates
+                {tCommon("apply")}
               </button>
               {(checkIn || checkOut) && (
                 <button
@@ -503,7 +510,7 @@ export default function UmrahHotelsPage() {
                 onClick={() => setMobileFiltersOpen((prev) => !prev)}
                 className="flex-1 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-900 cursor-pointer"
               >
-                <span>{mobileFiltersOpen ? "Hide Filters" : "Filter Hotels"}</span>
+                <span>{mobileFiltersOpen ? tHotels("hideMobileFilters") : tHotels("showMobileFilters")}</span>
                 <span className="text-[#b58e45]">
                   {mobileFiltersOpen ? "−" : "+"}
                 </span>
@@ -514,20 +521,20 @@ export default function UmrahHotelsPage() {
             <aside className={`${mobileFiltersOpen ? "block" : "hidden"} lg:block w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-24 self-start bg-white border border-gray-200/90 rounded-xl p-5 shadow-xs space-y-4`}>
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider">
-                  Filter Hotels
+                  {tHotels("showMobileFilters")}
                 </h2>
                 <button
                   onClick={clearFilters}
                   className="text-xs text-[#b58e45] hover:underline font-semibold cursor-pointer"
                 >
-                  Reset All
+                  {tCommon("resetAll")}
                 </button>
               </div>
 
               {/* Location Filter */}
               <div>
                 <span className="text-xs font-bold text-gray-800 uppercase tracking-wider block mb-2.5">
-                  Location
+                  {tHotels("cityFilter")}
                 </span>
                 <div className="space-y-2">
                   {Object.entries(counts.locCounts).map(([loc, count]) => (
@@ -538,7 +545,7 @@ export default function UmrahHotelsPage() {
                         onChange={() => toggleLocation(loc)}
                         className="w-4 h-4 rounded border-gray-300 text-[#b58e45] accent-[#b58e45] cursor-pointer"
                       />
-                      <span>{loc} ({count})</span>
+                      <span>{translateDbTerm(tDb, loc)} ({count})</span>
                     </label>
                   ))}
                 </div>
@@ -547,7 +554,7 @@ export default function UmrahHotelsPage() {
               {/* Distance Filter */}
               <div className="pt-3 border-t border-gray-100">
                 <span className="text-xs font-bold text-gray-800 uppercase tracking-wider block mb-2.5">
-                  Distance
+                  {tHotels("distanceFilter")}
                 </span>
                 <div className="space-y-2">
                   {HOTEL_DISTANCE_OPTIONS.map((opt) => (
@@ -645,7 +652,7 @@ export default function UmrahHotelsPage() {
                   onClick={clearFilters}
                   className="w-full py-2 px-3 border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition cursor-pointer"
                 >
-                  <FaRedoAlt className="text-xs text-gray-400" /> Clear Filters
+                  <FaRedoAlt className="text-xs text-gray-400" /> {tCommon("resetAll")}
                 </button>
               </div>
             </aside>
@@ -654,23 +661,23 @@ export default function UmrahHotelsPage() {
             <section className="flex-1 w-full min-w-0">
               <div className="flex items-center justify-between pb-4 mb-4 border-b border-gray-100 gap-4">
                 <h2 className="text-base sm:text-lg font-bold text-gray-900">
-                  {filteredHotels.length} {filteredHotels.length === 1 ? "Hotel" : "Hotels"} Found
+                  {tHotels("hotelsFound", { count: filteredHotels.length })}
                 </h2>
 
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-gray-500 font-medium hidden sm:inline">
-                    Sort by:
+                    {tCommon("sortBy")}:
                   </span>
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
                     className="bg-white border border-gray-200 text-gray-700 text-xs sm:text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-[#b58e45] cursor-pointer shadow-2xs"
                   >
-                    <option value="recommended">Recommended</option>
-                    <option value="price-asc">Price: Low to High</option>
-                    <option value="price-desc">Price: High to Low</option>
-                    <option value="stars-desc">Star Rating: High to Low</option>
-                    <option value="distance">Closest to Haram</option>
+                    <option value="recommended">{tCommon("recommended")}</option>
+                    <option value="price-asc">{tCommon("priceLowHigh")}</option>
+                    <option value="price-desc">{tCommon("priceHighLow")}</option>
+                    <option value="stars-desc">{tHotels("starFilter")}</option>
+                    <option value="distance">{tHotels("distanceFilter")}</option>
                   </select>
                 </div>
               </div>
@@ -678,12 +685,12 @@ export default function UmrahHotelsPage() {
               {/* Hotel Cards List */}
               {filteredHotels.length === 0 ? (
                 <div className="bg-white border border-gray-200 rounded-xl p-10 text-center">
-                  <p className="text-gray-500 text-sm">No hotels match your selected filters.</p>
+                  <p className="text-gray-500 text-sm">{tHotels("noHotelsFound")}</p>
                   <button
                     onClick={clearFilters}
                     className="mt-4 px-4 py-2 bg-[#b58e45] text-white text-xs font-semibold rounded-lg hover:bg-[#9f7932] transition cursor-pointer"
                   >
-                    Reset All Filters
+                    {tCommon("resetAll")}
                   </button>
                 </div>
               ) : (
@@ -775,7 +782,7 @@ export default function UmrahHotelsPage() {
                             )}
 
                             <p className="text-xs sm:text-sm text-gray-500 mt-2.5 line-clamp-2 leading-relaxed">
-                              {hotel.description}
+                              <TranslatedText text={hotel.description} />
                             </p>
                           </div>
 
@@ -804,14 +811,14 @@ export default function UmrahHotelsPage() {
                             {hasPrice ? (
                               <>
                                 <span className="text-xs text-gray-400 font-medium block">
-                                  {isDateFiltered ? "Rate for your dates" : "Starting from"}
+                                  {isDateFiltered ? tHotels("totalForStay", { nights }) : tCommon("startingFrom")}
                                 </span>
                                 <div className="text-xl sm:text-2xl font-black text-gray-900 mt-0.5 tracking-tight">
-                                  <span className="text-sm font-bold text-gray-600 mr-1">SAR</span>
+                                  <span className="text-sm font-bold text-gray-600 mr-1">{tCommon("sar")}</span>
                                   {price}
                                 </div>
                                 <span className="text-[11px] text-gray-400 font-medium block mt-0.5">
-                                  {unit}
+                                  {tCommon("perNight")}
                                 </span>
 
                                 {/* Total Price for N nights */}
@@ -857,7 +864,7 @@ export default function UmrahHotelsPage() {
                               href={detailUrl}
                               className="w-full py-2 px-3 bg-[#b58e45] hover:bg-[#9f7932] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                             >
-                              <span>View Details</span>
+                              <span>{tCommon("viewDetails")}</span>
                               <FaArrowRight className="text-xs" />
                             </Link>
                             <a
@@ -867,7 +874,7 @@ export default function UmrahHotelsPage() {
                               className="w-full py-2 px-3 bg-white border border-gray-200 hover:bg-gray-50 hover:border-gray-300 text-gray-700 text-xs sm:text-sm font-semibold rounded-lg shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                             >
                               <FaWhatsapp className="text-[#25D366] text-base" />
-                              <span>Book on WhatsApp</span>
+                              <span>{tCommon("bookOnWhatsapp")}</span>
                             </a>
                           </div>
                         </div>

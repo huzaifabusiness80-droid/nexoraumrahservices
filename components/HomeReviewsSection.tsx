@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { FaStar, FaUserCircle, FaReply } from "react-icons/fa";
+import { useTranslations } from "next-intl";
 
 interface ReviewItem {
   id: string | number;
@@ -90,6 +91,7 @@ const reviews: ReviewItem[] = [
 
 export default function HomeReviewsSection() {
   const [liveReviews, setLiveReviews] = useState<ReviewItem[]>([]);
+  const tReviews = useTranslations("reviews");
 
   useEffect(() => {
     fetch("/api/reviews?home=true")
@@ -115,7 +117,7 @@ export default function HomeReviewsSection() {
   const combinedReviews = [...liveReviews, ...reviews];
 
   return (
-    <section className="w-full bg-white text-zinc-900 py-16 sm:py-20 border-b border-zinc-200 overflow-hidden font-sans">
+    <section className="w-full bg-white dark:bg-black text-zinc-900 dark:text-zinc-100 py-16 sm:py-20 border-b border-zinc-200 dark:border-zinc-800 overflow-hidden font-sans">
       <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 mb-10 sm:mb-12">
         {/* Section Heading */}
         <motion.div
@@ -125,23 +127,23 @@ export default function HomeReviewsSection() {
           transition={{ duration: 0.5 }}
           className="text-center"
         >
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 tracking-wider uppercase">
-            WHAT OUR CUSTOMERS ARE SAYING
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 dark:text-zinc-100 tracking-wider uppercase">
+            {tReviews("homeHeading")}
           </h2>
           <p className="mt-3 text-xs sm:text-sm text-zinc-500 tracking-widest uppercase max-w-2xl mx-auto">
-            Real feedback and verified experiences from pilgrims &amp; travelers worldwide
+            {tReviews("homeSubheading")}
           </p>
         </motion.div>
       </div>
 
       {/* Exactly 1 Single Line Continuous Animated Marquee */}
-      <div className="relative w-full overflow-hidden py-2">
+      <div className="relative w-full overflow-hidden py-2" dir="ltr">
         <div className="animate-marquee-left flex gap-6 sm:gap-8">
           {/* Duplicate reviews for seamless infinite looping */}
           {[...combinedReviews, ...combinedReviews].map((rev, idx) => (
             <div
               key={`rev-${rev.id}-${idx}`}
-              className="w-[290px] sm:w-[380px] shrink-0 bg-[#f9fafb] rounded-2xl p-5 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:shadow-md group"
+              className="w-[290px] sm:w-[380px] shrink-0 bg-[#f9fafb] dark:bg-zinc-950 border border-transparent dark:border-zinc-800 rounded-2xl p-5 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:shadow-md group"
             >
               <div>
                 {/* Golden Stars at the Top */}

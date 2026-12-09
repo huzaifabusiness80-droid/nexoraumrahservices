@@ -7,6 +7,8 @@ import Footer from "@/components/Footer";
 import ServiceImageGallery from "@/components/ServiceImageGallery";
 import ServiceReviewsSection from "@/components/ServiceReviewsSection";
 import BookServiceModal from "@/components/BookServiceModal";
+import TranslatedText from "@/components/TranslatedText";
+import { TranslatedMessage } from "@/components/TranslatedMessage";
 import prisma from "@/lib/prisma";
 import { ziyaratTours, ZiyaratTourItem } from "@/lib/data/ziyaratData";
 import { FaWhatsapp, FaMapMarkerAlt, FaClock, FaCheck, FaCar, FaShieldAlt, FaArrowLeft } from "react-icons/fa";
@@ -155,7 +157,7 @@ export default async function ZiyaratDetailPage({ params }: Props) {
                 Spiritual Itinerary Overview
               </h2>
               <p className="text-zinc-700 text-xs sm:text-sm leading-relaxed mb-6">
-                {tour.overview}
+                <TranslatedText text={tour.overview} />
               </p>
 
               {/* Key Holy Stops */}
@@ -170,11 +172,11 @@ export default async function ZiyaratDetailPage({ params }: Props) {
                         {idx + 1}
                       </span>
                       <h4 className="text-sm font-extrabold text-zinc-900">
-                        {stop.name}
+                        <TranslatedText text={stop.name} />
                       </h4>
                     </div>
                     <p className="text-xs text-zinc-600 pl-7 leading-relaxed">
-                      {stop.description}
+                      <TranslatedText text={stop.description} />
                     </p>
                   </div>
                 ))}
@@ -226,9 +228,9 @@ export default async function ZiyaratDetailPage({ params }: Props) {
                   </div>
                   <div className="text-right">
                     <span className="text-base sm:text-lg font-black text-zinc-950">
-                      {vp.priceSar} <span className="text-xs text-[#9b762c] font-bold">SAR</span>
+                      {vp.priceSar} <span className="text-xs text-[#9b762c] font-bold"><TranslatedMessage namespace="common" messageKey="sar" /></span>
                     </span>
-                    <span className="text-[10px] text-zinc-400 block">Fixed Tour Total</span>
+                    <span className="text-[10px] text-zinc-400 block"><TranslatedMessage namespace="common" messageKey="perTrip" /></span>
                   </div>
                 </div>
               ))}

@@ -6,6 +6,9 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EcommerceCardImage from "@/components/EcommerceCardImage";
+import TranslatedText from "@/components/TranslatedText";
+import { useTranslations } from "next-intl";
+import { translateDbTerm } from "@/lib/dbTranslations";
 import {
   FaMapMarkerAlt,
   FaStar,
@@ -39,6 +42,9 @@ interface ZiyaratTour {
 
 export default function UmrahZiyaratPage() {
   const targetPhone = "447882749006";
+  const tZiyarat = useTranslations("pages.ziyarat");
+  const tCommon = useTranslations("common");
+  const tDb = useTranslations("dbTerms");
 
   // Data state
   const [tours, setTours] = useState<ZiyaratTour[]>([]);
@@ -202,13 +208,13 @@ export default function UmrahZiyaratPage() {
         </div>
         <div className="relative z-10 max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <span className="inline-block px-4 py-1.5 bg-[#c5a059] text-black text-xs font-bold uppercase tracking-widest mb-3">
-            Sacred Historical Heritage Tours
+            {tZiyarat("badge")}
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight uppercase mb-3">
-            Umrah Ziyarat &amp; Holy Tours
+            {tZiyarat("title")}
           </h1>
           <p className="text-zinc-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            Private, dedicated chauffeur excursions to Cave Hira, Mount Uhud, Masjid Quba, the Battlefield of Badar, and blessed holy sanctuaries of Makkah and Madinah.
+            {tZiyarat("subtitle")}
           </p>
         </div>
       </section>
@@ -218,7 +224,7 @@ export default function UmrahZiyaratPage() {
         <div className="flex-1 flex items-center justify-center py-20">
           <div className="text-center">
             <FaSpinner className="animate-spin text-[#c5a059] text-3xl mx-auto mb-4" />
-            <p className="text-zinc-500 text-sm uppercase tracking-widest">Loading Tours...</p>
+            <p className="text-zinc-500 text-sm uppercase tracking-widest">{tZiyarat("loading")}</p>
           </div>
         </div>
       ) : error ? (
@@ -238,13 +244,13 @@ export default function UmrahZiyaratPage() {
             {/* LEFT SIDEBAR: Sticky Filter Box */}
             <aside className="w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-24 self-start bg-white border border-gray-200/90 rounded-lg p-5 shadow-xs">
               <h2 className="text-base font-bold text-gray-900 mb-4 pb-1">
-                Filter Ziyarat
+                {tZiyarat("filterTitle")}
               </h2>
 
               {/* Filter Section: Destination */}
               <div className="py-3 border-t border-gray-100">
                 <span className="text-xs font-bold text-gray-800 uppercase tracking-wider block mb-2.5">
-                  Destination
+                  {tZiyarat("destinations")}
                 </span>
                 <div className="space-y-2">
                   {Object.entries(counts.destCounts).map(([dest, count]) => (
@@ -373,12 +379,12 @@ export default function UmrahZiyaratPage() {
               {/* Tours List */}
               {filteredTours.length === 0 ? (
                 <div className="bg-white border border-gray-200 rounded-lg p-10 text-center">
-                  <p className="text-gray-500 text-sm">No Ziyarat tours match your selected filters.</p>
+                  <p className="text-gray-500 text-sm">{tZiyarat("noTours")}</p>
                   <button
                     onClick={clearFilters}
                     className="mt-4 px-4 py-2 bg-[#b58e45] text-white text-xs font-semibold rounded-md hover:bg-[#9f7932] transition"
                   >
-                    Reset All Filters
+                    {tCommon("resetAll")}
                   </button>
                 </div>
               ) : (
@@ -407,7 +413,7 @@ export default function UmrahZiyaratPage() {
                         >
                           <span className="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-xs text-white text-xs font-semibold px-2.5 py-1 rounded flex items-center gap-1.5 shadow-xs z-10">
                             <FaMapMarkerAlt className="text-white text-[10px]" />
-                            {cityName}
+                            {translateDbTerm(tDb, cityName)}
                           </span>
                         </EcommerceCardImage>
 
@@ -416,7 +422,7 @@ export default function UmrahZiyaratPage() {
                           <div>
                             <Link href={detailUrl} className="group">
                               <h3 className="text-lg sm:text-xl font-bold text-gray-900 group-hover:text-[#b58e45] transition-colors leading-snug">
-                                {tour.title}
+                                <TranslatedText text={tour.title} />
                               </h3>
                             </Link>
 
@@ -428,7 +434,7 @@ export default function UmrahZiyaratPage() {
                               </div>
                               <span>5 Star Guided</span>
                               <span>•</span>
-                              <span>{cityName}</span>
+                              <span>{translateDbTerm(tDb, cityName)}</span>
                               <span>•</span>
                               <span className="text-gray-600 flex items-center gap-1">
                                 <FaClock className="text-[10px]" /> {tour.duration}
@@ -436,7 +442,7 @@ export default function UmrahZiyaratPage() {
                             </div>
 
                             <p className="text-xs sm:text-sm text-gray-500 mt-2.5 line-clamp-2 leading-relaxed">
-                              {tour.description}
+                              <TranslatedText text={tour.description} />
                             </p>
                           </div>
 
@@ -465,14 +471,14 @@ export default function UmrahZiyaratPage() {
                         <div className="w-full md:w-48 lg:w-52 flex flex-col justify-between items-end border-t md:border-t-0 md:border-l border-gray-100 pt-3 md:pt-0 md:pl-5 shrink-0 text-right">
                           <div>
                             <span className="text-xs text-gray-400 font-medium block">
-                              Starting from
+                              {tCommon("startingFrom")}
                             </span>
                             <div className="text-xl sm:text-2xl font-black text-gray-900 mt-0.5 tracking-tight">
-                              <span className="text-sm font-bold text-gray-600 mr-1">SAR</span>
+                              <span className="text-sm font-bold text-gray-600 mr-1">{tCommon("sar")}</span>
                               {tour.priceSedan}
                             </div>
                             <span className="text-[11px] text-gray-400 font-medium block mt-0.5">
-                              Per Private Vehicle
+                              {tCommon("perTrip")}
                             </span>
                           </div>
 
@@ -481,7 +487,7 @@ export default function UmrahZiyaratPage() {
                               href={detailUrl}
                               className="w-full py-2 px-3 bg-[#b58e45] hover:bg-[#9f7932] text-white text-xs sm:text-sm font-semibold rounded-md shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                             >
-                              <span>View Details</span>
+                              <span>{tCommon("viewDetails")}</span>
                               <FaArrowRight className="text-xs" />
                             </Link>
                             <a
@@ -491,7 +497,7 @@ export default function UmrahZiyaratPage() {
                               className="w-full py-2 px-3 bg-white border border-gray-200 hover:bg-gray-50 hover:border-gray-300 text-gray-700 text-xs sm:text-sm font-semibold rounded-md shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                             >
                               <FaWhatsapp className="text-[#25D366] text-base" />
-                              <span>Book on WhatsApp</span>
+                              <span>{tCommon("bookOnWhatsapp")}</span>
                             </a>
                           </div>
                         </div>

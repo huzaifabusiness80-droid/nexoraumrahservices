@@ -3,56 +3,55 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { FaArrowRight } from "react-icons/fa";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function OurServicesSection() {
+  const { isRtl } = useLanguage();
+  const tServices = useTranslations("services");
+  const tCommon = useTranslations("common");
   const services = [
     {
       id: "umrah-transport",
       slug: "umrah-transport",
-      title: "NEXORA UMRAH TRANSPORT",
+      title: tServices("items.umrah-transport.title"),
       image: "/images/hero/hero-transport.jpg",
-      description:
-        "Private VIP airport transfers, intercity express shuttles, and luxury chauffeur services across Jeddah, Makkah, and Madinah.",
+      description: tServices("items.umrah-transport.description"),
     },
     {
       id: "umrah-hotels",
       slug: "umrah-hotels",
-      title: "NEXORA UMRAH HOTELS",
+      title: tServices("items.umrah-hotels.title"),
       image: "/images/hero/hero-hotels.jpg",
-      description:
-        "Verified seasonal hotel accommodations in Makkah & Madinah with official transparent tariffs.",
+      description: tServices("items.umrah-hotels.description"),
     },
     {
       id: "umrah-ziyarat",
       slug: "umrah-ziyarat",
-      title: "NEXORA UMRAH ZIYARAT",
+      title: tServices("items.umrah-ziyarat.title"),
       image: "/images/hero/hero-ziyarat.jpg",
-      description:
-        "Sacred historical excursions to Cave Hira, Mount Uhud, Masjid Quba with private multilingual chauffeurs.",
+      description: tServices("items.umrah-ziyarat.description"),
     },
     {
       id: "uae-city-tours",
       slug: "uae-city-tours",
-      title: "NEXORA TRAVEL & TOURISM",
+      title: tServices("items.uae-city-tours.title"),
       image: "/images/services/city-tours-dubai.jpg",
-      description:
-        "Guided private sightseeing excursions across Dubai Marina, Burj Khalifa, and Abu Dhabi Grand Mosque.",
+      description: tServices("items.uae-city-tours.description"),
     },
     {
       id: "uae-desert-safari",
       slug: "uae-desert-safari",
-      title: "NEXORA DESERT SAFARI",
+      title: tServices("items.uae-desert-safari.title"),
       image: "/images/services/desertsafariimage.png",
-      description:
-        "Red dune bashing, sunset camel treks, quad biking, sandboarding, and 5-star Bedouin BBQ dinners.",
+      description: tServices("items.uae-desert-safari.description"),
     },
     {
       id: "uae-car-rental",
       slug: "uae-car-rental",
-      title: "NEXORA RENTAL CARS",
+      title: tServices("items.uae-car-rental.title"),
       image: "/images/services/car-rental-luxury.jpg",
-      description:
-        "Self-drive and VIP chauffeur car rentals in Dubai, Abu Dhabi, and Sharjah with free airport delivery.",
+      description: tServices("items.uae-car-rental.description"),
     },
   ];
 
@@ -68,11 +67,11 @@ export default function OurServicesSection() {
           transition={{ duration: 0.5 }}
           className="text-center mb-12 sm:mb-16"
         >
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 tracking-wider uppercase">
-            OUR SERVICES
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 dark:text-zinc-100 tracking-wider uppercase">
+            {tServices("heading")}
           </h2>
           <p className="mt-3 text-xs sm:text-sm text-zinc-500 tracking-widest uppercase max-w-2xl mx-auto">
-            Comprehensive Pilgrimage &amp; Luxury Travel Services Across Saudi Arabia &amp; UAE
+            {tServices("subtitle")}
           </p>
         </motion.div>
 
@@ -114,8 +113,8 @@ export default function OurServicesSection() {
                     href={`/services/${service.slug}`}
                     className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#c5a059] hover:bg-[#b08c47] text-white text-[10px] sm:text-[11px] font-bold uppercase tracking-widest transition-colors duration-200 "
                   >
-                    <span>VIEW DETAILS</span>
-                    <FaArrowRight className="text-[9px] sm:text-[10px]" />
+                    <span>{tCommon("viewDetails")}</span>
+                    <FaArrowRight className={`text-[9px] sm:text-[10px] ${isRtl ? "rotate-180" : ""}`} />
                   </Link>
                 </div>
               </div>

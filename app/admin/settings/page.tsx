@@ -12,8 +12,11 @@ import {
   FaUser,
   FaUserShield,
 } from "react-icons/fa";
+import { useTranslations } from "next-intl";
 
 export default function AdminAccountSettingsPage() {
+  const tAdmin = useTranslations("admin");
+  const tCommon = useTranslations("common");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,10 +142,10 @@ export default function AdminAccountSettingsPage() {
             <FaUserShield /> Account &amp; Security
           </span>
           <h1 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight">
-            Admin Email &amp; Password Settings
+            {tAdmin("settingsTitle")}
           </h1>
           <p className="text-xs text-zinc-500 mt-1">
-            Update your administrator login email, display name, and password securely.
+            {tAdmin("settingsSub")}
           </p>
         </div>
         <span className="px-3 py-1 rounded-full bg-[#faf6ed] border border-[#e8dcbf] text-[#9f7d3b] text-[11px] font-semibold uppercase tracking-wider shrink-0">
@@ -173,7 +176,7 @@ export default function AdminAccountSettingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                Admin Name *
+                {tAdmin("adminName")} *
               </label>
               <div className="relative">
                 <FaUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs" />
@@ -190,7 +193,7 @@ export default function AdminAccountSettingsPage() {
 
             <div>
               <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                Admin Login Email *
+                {tAdmin("adminEmail")} *
               </label>
               <div className="relative">
                 <FaEnvelope className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs" />
@@ -220,7 +223,7 @@ export default function AdminAccountSettingsPage() {
 
           <div>
             <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-              Current Password
+              {tAdmin("currentPassword")}
             </label>
             <div className="relative">
               <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs" />
@@ -246,7 +249,7 @@ export default function AdminAccountSettingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                New Password (Optional)
+                {tAdmin("newPassword")}
               </label>
               <div className="relative">
                 <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs" />
@@ -271,7 +274,7 @@ export default function AdminAccountSettingsPage() {
 
             <div>
               <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                Confirm New Password
+                {tAdmin("confirmPassword")}
               </label>
               <div className="relative">
                 <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs" />
@@ -305,12 +308,12 @@ export default function AdminAccountSettingsPage() {
             {saving ? (
               <>
                 <FaSpinner className="animate-spin text-xs" />
-                <span>Updating Credentials...</span>
+                <span>{tAdmin("updatingCredentials")}</span>
               </>
             ) : (
               <>
                 <FaSave className="text-xs" />
-                <span>Save Admin Credentials</span>
+                <span>{tAdmin("saveCredentials")}</span>
               </>
             )}
           </button>

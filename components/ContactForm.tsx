@@ -2,8 +2,10 @@
 
 import React, { useState } from "react";
 import { FaWhatsapp, FaUser, FaEnvelope, FaCalendarAlt, FaUsers } from "react-icons/fa";
+import { useTranslations } from "next-intl";
 
 export default function ContactForm() {
+  const tContact = useTranslations("contact");
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -116,7 +118,7 @@ ${formData.message || "No specific note provided"}`;
 
             <div>
               <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                WhatsApp Phone <span className="text-red-500">*</span>
+                {tContact("phoneLabel")} <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -139,7 +141,7 @@ ${formData.message || "No specific note provided"}`;
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                Email Address <span className="text-gray-400 font-normal">(Optional)</span>
+                {tContact("emailLabel")}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -158,7 +160,7 @@ ${formData.message || "No specific note provided"}`;
 
             <div>
               <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                Service Required <span className="text-red-500">*</span>
+                {tContact("serviceLabel")} <span className="text-red-500">*</span>
               </label>
               <select
                 name="service"

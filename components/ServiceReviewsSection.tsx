@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { FaStar, FaTrash, FaReply, FaSpinner, FaUserCircle } from "react-icons/fa";
+import { useTranslations } from "next-intl";
 
 interface ServiceReviewItem {
   id: string;
@@ -40,6 +41,7 @@ export default function ServiceReviewsSection({
   itemSlug,
   itemName,
 }: ServiceReviewsSectionProps) {
+  const tReviews = useTranslations("reviews");
   const [reviews, setReviews] = useState<ServiceReviewItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -115,16 +117,16 @@ export default function ServiceReviewsSection({
       setCustomerRole("");
       setRating(5);
       setComment("");
-      setSuccessMsg("Thank you! Your review has been published.");
+      setSuccessMsg(tReviews("thankYouPublished"));
     } catch (err: any) {
-      setError(err?.message || "Failed to submit review.");
+      setError(err?.message || tReviews("submitFailed"));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Remove this review?")) return;
+    if (!window.confirm(tReviews("confirmDelete"))) return;
     setDeletingId(id);
     try {
       const token = getOrCreateAuthorToken();
@@ -153,10 +155,10 @@ export default function ServiceReviewsSection({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>
           <span className="text-[11px] font-bold text-[#c5a059] uppercase tracking-widest block">
-            Verified Customer Feedback
+            {tReviews("verifiedFeedback")}
           </span>
           <h2 className="text-xl sm:text-2xl font-extrabold text-zinc-900 uppercase tracking-tight">
-            Reviews &amp; Ratings ({reviews.length})
+            {tReviews("reviewsAndRatings", { count: reviews.length })}
           </h2>
         </div>
 
@@ -176,7 +178,7 @@ export default function ServiceReviewsSection({
           className="lg:col-span-5 bg-white border border-zinc-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-4"
         >
           <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-900 border-b border-zinc-100 pb-3">
-            Add Your Review
+            {tReviews("addYourReview")}
           </h3>
 
           {error && (

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import prisma from "@/lib/prisma";
 import BlogCard from "@/components/blog/BlogCard";
+import { TranslatedMessage } from "@/components/TranslatedMessage";
 
 export default async function LatestBlogsSection() {
   await io();
@@ -34,16 +35,18 @@ export default async function LatestBlogsSection() {
       <div className="mx-auto max-w-[1560px] px-4 sm:px-6 lg:px-8">
         <div className="mb-9 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em] text-[#9b762c]">Travel insights</p>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em] text-[#9b762c]">
+              <TranslatedMessage namespace="blogs" messageKey="tag" />
+            </p>
             <h2 id="latest-blogs-heading" className="text-2xl font-extrabold uppercase tracking-tight text-zinc-900 sm:text-3xl">
-              Guides for your journey
+              <TranslatedMessage namespace="blogs" messageKey="heading" />
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-zinc-600">
-              Helpful Umrah, Saudi Arabia and UAE travel advice from the Nexora Journeys team.
+              <TranslatedMessage namespace="blogs" messageKey="subtitle" />
             </p>
           </div>
           <Link href="/blogs" className="inline-flex items-center gap-2 text-sm font-bold text-[#8a651f] hover:text-zinc-900">
-            Explore all articles <span aria-hidden="true">→</span>
+            <TranslatedMessage namespace="blogs" messageKey="viewAll" /> <span aria-hidden="true">→</span>
           </Link>
         </div>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">

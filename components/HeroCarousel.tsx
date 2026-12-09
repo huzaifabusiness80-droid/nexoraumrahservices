@@ -3,14 +3,34 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { FaArrowRight } from "react-icons/fa";
+import { useTranslations } from "next-intl";
 import { useLanguage } from "@/context/LanguageContext";
 
+const HERO_MEDIA = [
+  { image: "/images/hero/slide-1.jpg", href: "/services/umrah-transport" },
+  { image: "/images/hero/slide-2.jpg", href: "/services/umrah-hotels" },
+  { image: "/images/hero/slide-3.jpg", href: "/services/umrah-ziyarat" },
+  { image: "/images/hero/slide-4.jpg", href: "/services/uae-city-tours" },
+];
+
 export default function HeroCarousel() {
-  const { t, isRtl } = useLanguage();
+  const { isRtl } = useLanguage();
+  const tHero = useTranslations("hero");
+  const rawSlides = tHero.raw("slides") as Array<{
+    tag: string;
+    titleLine1: string;
+    titleLine2: string;
+    description: string;
+    buttonText: string;
+  }>;
   const [currentSlide, setCurrentSlide] = useState(0);
   const autoPlayRef = useRef<NodeJS.Timeout | null>(null);
 
-  const slides = t.heroSlides.length ? t.heroSlides : [];
+  const slides = rawSlides.map((slide, idx) => ({
+    ...slide,
+    image: HERO_MEDIA[idx]?.image || HERO_MEDIA[0].image,
+    href: HERO_MEDIA[idx]?.href || HERO_MEDIA[0].href,
+  }));
   const slidesCount = slides.length;
 
   useEffect(() => {
@@ -79,7 +99,7 @@ export default function HeroCarousel() {
               className="group px-6 sm:px-7 py-3.5 sm:py-4 text-sm sm:text-[15px] font-semibold text-white bg-[#cfa258] hover:bg-[#be9146] shadow-[0_18px_40px_rgba(207,162,88,0.32)] transition-all duration-200 inline-flex items-center justify-center gap-2.5 cursor-pointer"
             >
               <span>{active.buttonText}</span>
-              <FaArrowRight className="text-xs transition-transform duration-200 group-hover:translate-x-1" />
+              <FaArrowRight className={`text-xs transition-transform duration-200 ${isRtl ? "rotate-180 group-hover:-translate-x-1" : "group-hover:translate-x-1"}`} />
             </Link>
 
             <a
