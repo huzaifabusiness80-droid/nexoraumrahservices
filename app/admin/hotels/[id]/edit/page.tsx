@@ -33,10 +33,7 @@ export default function AdminEditHotelPage({
   const [stars, setStars] = useState<number>(5);
   const [distance, setDistance] = useState("");
   const [address, setAddress] = useState("");
-  const [startingPrice, setStartingPrice] = useState<number | "">("");
   const [isContactPricing, setIsContactPricing] = useState(false);
-  const [priceValidFrom, setPriceValidFrom] = useState("");
-  const [priceValidUntil, setPriceValidUntil] = useState("");
   const [image, setImage] = useState("");
   const [gallery, setGallery] = useState<string[]>([]);
   const [description, setDescription] = useState("");
@@ -59,10 +56,7 @@ export default function AdminEditHotelPage({
           setStars(h.stars || 5);
           setDistance(h.distance || "");
           setAddress(h.address || "");
-          setStartingPrice(h.startingPrice || 0);
           setIsContactPricing(Boolean(h.isContactPricing));
-          setPriceValidFrom(h.priceValidFrom || "");
-          setPriceValidUntil(h.priceValidUntil || "");
           setImage(h.image || "");
           setGallery(Array.isArray(h.gallery) ? h.gallery.slice(0, 6) : []);
           setDescription(h.description || "");
@@ -90,13 +84,14 @@ export default function AdminEditHotelPage({
       return;
     }
     const { rooms, pricePeriods } = buildHotelRoomsAndPeriodsFromBlocks(pricePeriodBlocks);
-    const hasRoomPrice = rooms.some((r) => Number(r.pricePerNight) > 0) || pricePeriods.length > 0;
-    if (!isContactPricing && !startingPrice && !hasRoomPrice) {
-      setError("Please enter a starting rate or configure room tariffs, or choose Contact for pricing.");
-      return;
-    }
-    if (!isContactPricing && priceValidFrom && priceValidUntil && priceValidUntil < priceValidFrom) {
-      setError("Price Valid Until date cannot be earlier than Price Valid From date.");
+    const allPrices = [
+      ...rooms.map((r) => Number(r.pricePerNight)),
+      ...pricePeriods.map((p) => Number(p.pricePerNight)),
+    ].filter((p) => p > 0);
+    const computedStartingPrice = allPrices.length > 0 ? Math.min(...allPrices) : 0;
+
+    if (!isContactPricing && computedStartingPrice <= 0) {
+      setError("Please configure at least one room tariff in Section 3, or choose Contact for pricing.");
       return;
     }
     if (
@@ -127,10 +122,10 @@ export default function AdminEditHotelPage({
           stars: Number(stars),
           distance,
           address,
-          startingPrice: isContactPricing ? 0 : Number(startingPrice),
+          startingPrice: isContactPricing ? 0 : computedStartingPrice,
           isContactPricing,
-          priceValidFrom: isContactPricing ? null : priceValidFrom,
-          priceValidUntil: isContactPricing ? null : priceValidUntil,
+          priceValidFrom: null,
+          priceValidUntil: null,
           image,
           gallery,
           description,
@@ -311,48 +306,6 @@ export default function AdminEditHotelPage({
                 </span>
               </label>
             </div>
-
-            {!isContactPricing && (
-              <>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">
-                    Starting Rate (SAR / Night) *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="1"
-                    value={startingPrice}
-                    onChange={(e) => setStartingPrice(e.target.value === "" ? "" : Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 bg-white border border-zinc-200 rounded-lg text-sm text-zinc-900 focus:outline-none focus:border-[#c5a059]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">
-                    Price Valid From (Optional)
-                  </label>
-                  <input
-                    type="date"
-                    value={priceValidFrom}
-                    max={priceValidUntil || undefined}
-                    onChange={(e) => setPriceValidFrom(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-zinc-200 rounded-lg text-sm text-zinc-900 focus:outline-none focus:border-[#c5a059]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">
-                    Price Valid Until (Optional)
-                  </label>
-                  <input
-                    type="date"
-                    value={priceValidUntil}
-                    min={priceValidFrom || undefined}
-                    onChange={(e) => setPriceValidUntil(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-zinc-200 rounded-lg text-sm text-zinc-900 focus:outline-none focus:border-[#c5a059]"
-                  />
-                </div>
-              </>
-            )}
 
             <div>
               <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">

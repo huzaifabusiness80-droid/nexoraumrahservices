@@ -82,9 +82,10 @@ model Booking {
   paymentStatus PaymentStatus @default(UNPAID)
 
   // Notes & Internal tracking
-  adminNotes     String?
-  customerNotes  String?
-  assignedDriver String?
+  adminNotes        String?
+  customerNotes     String?
+  assignedDriver    String?
+  reviewEmailSentAt DateTime?
 
   hotelRooms     BookingHotelRoom[]
   payments       ClientPayment[]

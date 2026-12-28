@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getCurrentClient } from "@/lib/clientAuth";
+import { sendBookingConfirmationEmail } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   try {
@@ -76,8 +77,15 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    const emailResult = await sendBookingConfirmationEmail(booking);
+
     return NextResponse.json(
-      { success: true, booking, linkedToPortal: Boolean(linkedClient?.id) },
+      {
+        success: true,
+        booking,
+        linkedToPortal: Boolean(linkedClient?.id),
+        confirmationEmailSent: emailResult.sent,
+      },
       { status: 201 }
     );
   } catch (error) {

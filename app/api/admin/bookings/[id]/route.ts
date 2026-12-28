@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { sendBookingReviewRequestEmail } from "@/lib/email";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -124,6 +125,21 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         hotelRooms: { orderBy: { roomNumber: "asc" } },
       },
     });
+
+    // If booking was just marked COMPLETED and review email hasn't been sent yet, send it now
+    if (
+      status === "COMPLETED" &&
+      updated.customerEmail &&
+      !updated.reviewEmailSentAt
+    ) {
+      const emailRes = await sendBookingReviewRequestEmail(updated);
+      if (emailRes.sent) {
+        await prisma.booking.update({
+          where: { id: updated.id },
+          data: { reviewEmailSentAt: new Date() },
+        });
+      }
+    }
 
     return NextResponse.json({ success: true, booking: updated });
   } catch (error: any) {
