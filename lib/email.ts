@@ -7,6 +7,8 @@ export interface BookingEmailPayload {
   customerName: string;
   customerEmail?: string | null;
   customerPhone?: string | null;
+  passportNumber?: string | null;
+  nationality?: string | null;
   itemName?: string | null;
   route?: string | null;
   pickupLocation?: string | null;
@@ -14,9 +16,12 @@ export interface BookingEmailPayload {
   pickupDate?: Date | string | null;
   returnDate?: Date | string | null;
   passengers?: number | null;
+  luggageCount?: number | null;
+  bedsRequired?: number | null;
   totalPrice?: number | null;
   currency?: string | null;
   status?: string | null;
+  customerNotes?: string | null;
 }
 
 const SERVICE_LABELS: Record<string, { label: string; reviewPath: string }> = {
@@ -53,6 +58,14 @@ function getFromAddress(): string {
   return (
     process.env.SMTP_FROM ||
     `"Nexora Journeys" <${process.env.SMTP_USER || "noreply@nexorajourneys.com"}>`
+  );
+}
+
+function getAdminEmailAddress(): string {
+  return (
+    process.env.ADMIN_NOTIFICATION_EMAIL ||
+    process.env.SMTP_USER ||
+    "nexorajourneys@gmail.com"
   );
 }
 
@@ -137,12 +150,56 @@ export async function sendBookingConfirmationEmail(
 
   try {
     const transporter = createTransporter();
-    await transporter.sendMail({
-      from: getFromAddress(),
-      to: booking.customerEmail,
-      subject: `Booking Confirmed (${booking.bookingNumber}) — Nexora Journeys`,
-      html,
-    });
+    const adminEmail = getAdminEmailAddress();
+
+    const adminHtml = `
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; background:#f8f8f5; padding:28px 16px; color:#18181b;">
+      <div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #e4e4e7; border-radius:12px; overflow:hidden;">
+        <div style="background:#0d1017; padding:24px 28px; border-bottom:3px solid #c5a059;">
+          <p style="margin:0; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#c5a059; font-weight:700;">Nexora Admin Alert</p>
+          <h1 style="margin:6px 0 0; font-size:20px; color:#ffffff; font-weight:700;">New Booking Received (${booking.bookingNumber})</h1>
+        </div>
+        <div style="padding:24px 28px; font-size:13px; line-height:1.6;">
+          <table style="width:100%; border-collapse:collapse;">
+            <tr><td style="padding:5px 0; color:#52525b;">Customer:</td><td style="padding:5px 0; font-weight:700; text-align:right;">${booking.customerName}</td></tr>
+            <tr><td style="padding:5px 0; color:#52525b;">Phone / WhatsApp:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.customerPhone || "-"}</td></tr>
+            <tr><td style="padding:5px 0; color:#52525b;">Email:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.customerEmail || "-"}</td></tr>
+            ${booking.passportNumber ? `<tr><td style="padding:5px 0; color:#52525b;">Passport:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.passportNumber}</td></tr>` : ""}
+            ${booking.nationality ? `<tr><td style="padding:5px 0; color:#52525b;">Nationality:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.nationality}</td></tr>` : ""}
+            <tr><td style="padding:5px 0; color:#52525b;">Service:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${serviceInfo.label}</td></tr>
+            ${booking.itemName ? `<tr><td style="padding:5px 0; color:#52525b;">Selection:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.itemName}</td></tr>` : ""}
+            ${booking.route ? `<tr><td style="padding:5px 0; color:#52525b;">Route:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.route}</td></tr>` : ""}
+            ${booking.pickupLocation ? `<tr><td style="padding:5px 0; color:#52525b;">Pickup:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.pickupLocation}</td></tr>` : ""}
+            ${booking.dropoffLocation ? `<tr><td style="padding:5px 0; color:#52525b;">Drop-off:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.dropoffLocation}</td></tr>` : ""}
+            <tr><td style="padding:5px 0; color:#52525b;">Start / Check-in:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${formatDateDisplay(booking.pickupDate)}</td></tr>
+            ${booking.returnDate ? `<tr><td style="padding:5px 0; color:#52525b;">Return / Check-out:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${formatDateDisplay(booking.returnDate)}</td></tr>` : ""}
+            <tr><td style="padding:5px 0; color:#52525b;">Guests / Passengers:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.passengers || 1}</td></tr>
+            <tr><td style="padding:5px 0; color:#52525b;">Total Price:</td><td style="padding:5px 0; font-weight:700; color:#9f7d3b; text-align:right;">${priceText}</td></tr>
+            ${booking.customerNotes ? `<tr><td style="padding:5px 0; color:#52525b;">Notes:</td><td style="padding:5px 0; text-align:right;">${booking.customerNotes}</td></tr>` : ""}
+          </table>
+          <div style="text-align:center; margin-top:22px;">
+            <a href="${siteUrl}/admin/bookings" style="display:inline-block; background:#c5a059; color:#ffffff; text-decoration:none; padding:11px 24px; border-radius:6px; font-size:12px; font-weight:700; text-transform:uppercase;">
+              Open Admin Bookings
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+    await Promise.all([
+      transporter.sendMail({
+        from: getFromAddress(),
+        to: booking.customerEmail,
+        subject: `Booking Confirmed (${booking.bookingNumber}) — Nexora Journeys`,
+        html,
+      }),
+      transporter.sendMail({
+        from: getFromAddress(),
+        to: adminEmail,
+        subject: `New Booking (${booking.bookingNumber}) — ${booking.customerName} | ${serviceInfo.label}`,
+        html: adminHtml,
+      }),
+    ]);
     return { sent: true };
   } catch (err: any) {
     console.error("[Email] Confirmation send failed:", err);
@@ -201,12 +258,49 @@ export async function sendBookingReviewRequestEmail(
 
   try {
     const transporter = createTransporter();
-    await transporter.sendMail({
-      from: getFromAddress(),
-      to: booking.customerEmail,
-      subject: `Share Your Feedback (${booking.bookingNumber}) — Nexora Journeys`,
-      html,
-    });
+    const adminEmail = getAdminEmailAddress();
+
+    const adminEndedHtml = `
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; background:#f8f8f5; padding:28px 16px; color:#18181b;">
+      <div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #e4e4e7; border-radius:12px; overflow:hidden;">
+        <div style="background:#0d1017; padding:24px 28px; border-bottom:3px solid #c5a059;">
+          <p style="margin:0; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#c5a059; font-weight:700;">Nexora Admin Alert</p>
+          <h1 style="margin:6px 0 0; font-size:20px; color:#ffffff; font-weight:700;">Booking Days Ended — Review Request Sent</h1>
+        </div>
+        <div style="padding:24px 28px; font-size:13px; line-height:1.6;">
+          <p style="margin:0 0 14px;">This guest's booking period has finished and an automatic review request email has been sent to them.</p>
+          <table style="width:100%; border-collapse:collapse;">
+            <tr><td style="padding:5px 0; color:#52525b;">Booking Ref:</td><td style="padding:5px 0; font-weight:700; text-align:right;">${booking.bookingNumber}</td></tr>
+            <tr><td style="padding:5px 0; color:#52525b;">Customer:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.customerName}</td></tr>
+            <tr><td style="padding:5px 0; color:#52525b;">Phone / WhatsApp:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.customerPhone || "-"}</td></tr>
+            <tr><td style="padding:5px 0; color:#52525b;">Email:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.customerEmail}</td></tr>
+            <tr><td style="padding:5px 0; color:#52525b;">Service:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${booking.itemName || serviceInfo.label}</td></tr>
+            <tr><td style="padding:5px 0; color:#52525b;">Start Date:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${formatDateDisplay(booking.pickupDate)}</td></tr>
+            <tr><td style="padding:5px 0; color:#52525b;">End Date:</td><td style="padding:5px 0; font-weight:600; text-align:right;">${formatDateDisplay(booking.returnDate || booking.pickupDate)}</td></tr>
+          </table>
+          <div style="text-align:center; margin-top:22px;">
+            <a href="${siteUrl}/admin/bookings" style="display:inline-block; background:#c5a059; color:#ffffff; text-decoration:none; padding:11px 24px; border-radius:6px; font-size:12px; font-weight:700; text-transform:uppercase;">
+              View Booking in Admin
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+    await Promise.all([
+      transporter.sendMail({
+        from: getFromAddress(),
+        to: booking.customerEmail,
+        subject: `Share Your Feedback (${booking.bookingNumber}) — Nexora Journeys`,
+        html,
+      }),
+      transporter.sendMail({
+        from: getFromAddress(),
+        to: adminEmail,
+        subject: `Booking Completed / Days Ended (${booking.bookingNumber}) — ${booking.customerName}`,
+        html: adminEndedHtml,
+      }),
+    ]);
     return { sent: true };
   } catch (err: any) {
     console.error("[Email] Review request send failed:", err);
